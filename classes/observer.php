@@ -33,42 +33,73 @@ final class observer {
 
     /**
      * Pause rules and erase student cycles after a course reset.
+     *
+     * A rule that stays locked does not stop the reset: its cleanup is left to an ad hoc task.
+     *
      * @param \core\event\course_reset_ended $event Reset event.
      */
     public static function course_reset(\core\event\course_reset_ended $event): void {
+        foreach (self::rule_ids('courseid', (int)$event->courseid) as $ruleid) {
+            self::run_rule_or_defer('course_reset', $ruleid, 0, (int)$event->timecreated);
+        }
+    }
+
+    /**
+     * Pause a rule and erase its student cycles, as after a course reset.
+     *
+     * Safe to repeat. Does nothing when the rule no longer exists, or when it was changed after the reset, so a
+     * postponed reset never undoes a rule that a teacher enabled or edited in the meantime.
+     *
+     * @param int $ruleid Rule ID.
+     * @param int $resetat Time of the reset; zero resets the rule whatever its last change.
+     */
+    public static function reset_rule(int $ruleid, int $resetat = 0): void {
         global $DB;
-        foreach ($DB->get_records('local_sis_notification_rule', ['courseid' => $event->courseid]) as $rule) {
-            $lock = self::rule_lock($rule->id);
-            try {
-                $transaction = $DB->start_delegated_transaction();
-                try {
-                    $DB->delete_records('local_sis_notification_send', ['ruleid' => $rule->id]);
-                    $DB->delete_records('local_sis_notification_state', ['ruleid' => $rule->id]);
-                    $DB->update_record('local_sis_notification_rule', (object)['id' => $rule->id, 'enabled' => 0,
-                        'activatedat' => 0, 'revision' => $rule->revision + 1, 'scanuserid' => 0]);
-                    $transaction->allow_commit();
-                } catch (\Throwable $e) {
-                    $transaction->rollback($e);
-                }
-            } finally {
-                $lock->release();
+        $lock = self::rule_lock($ruleid);
+        try {
+            $rule = $DB->get_record('local_sis_notification_rule', ['id' => $ruleid], 'id, timemodified');
+            if (!$rule || ($resetat > 0 && (int)$rule->timemodified > $resetat)) {
+                return;
             }
+            $now = \core\di::get(\core\clock::class)->time();
+            $transaction = $DB->start_delegated_transaction();
+            try {
+                $DB->delete_records('local_sis_notification_send', ['ruleid' => $ruleid]);
+                $DB->delete_records('local_sis_notification_state', ['ruleid' => $ruleid]);
+                // The revision is increased in SQL so a change made while this event was waiting is not overwritten.
+                $DB->execute(
+                    'UPDATE {local_sis_notification_rule}
+                        SET enabled = 0, activatedat = 0, scanuserid = 0, revision = revision + 1, timemodified = :now
+                      WHERE id = :id',
+                    ['now' => $now, 'id' => $ruleid]
+                );
+                $transaction->allow_commit();
+            } catch (\Throwable $e) {
+                $transaction->rollback($e);
+            }
+        } finally {
+            $lock->release();
         }
     }
 
     /**
      * Remove plugin records when their course no longer exists.
+     *
+     * A rule that stays locked does not stop the deletion of the course: its cleanup is left to an ad hoc task.
+     *
      * @param \core\event\course_deleted $event Course event.
      */
     public static function course_deleted(\core\event\course_deleted $event): void {
-        global $DB;
-        foreach ($DB->get_records('local_sis_notification_rule', ['courseid' => $event->objectid]) as $rule) {
-            self::delete_rule($rule->id);
+        foreach (self::rule_ids('courseid', (int)$event->objectid) as $ruleid) {
+            self::run_rule_or_defer('rule_deleted', $ruleid);
         }
     }
 
     /**
      * Delete a rule with its student data under the shared lock.
+     *
+     * Throws rulelocked when the rule stays busy. Does nothing when the rule is already gone.
+     *
      * @param int $ruleid Rule ID.
      */
     public static function delete_rule(int $ruleid): void {
@@ -91,39 +122,57 @@ final class observer {
 
     /**
      * Disable rules whose target activity was deleted.
+     *
+     * A rule that stays locked does not stop the deletion of the activity: its cleanup is left to an ad hoc task.
+     *
      * @param \core\event\course_module_deleted $event Activity event.
      */
     public static function activity_deleted(\core\event\course_module_deleted $event): void {
+        foreach (self::rule_ids('cmid', (int)$event->objectid) as $ruleid) {
+            self::run_rule_or_defer('activity_deleted', $ruleid, (int)$event->objectid);
+        }
+    }
+
+    /**
+     * Disable a rule whose target activity was deleted and suppress its pending deliveries.
+     *
+     * Safe to repeat. Does nothing when the rule no longer exists or no longer targets that activity.
+     *
+     * @param int $ruleid Rule ID.
+     * @param int $cmid Course module ID of the deleted activity.
+     */
+    public static function disable_rule_for_deleted_activity(int $ruleid, int $cmid): void {
         global $DB;
-        foreach ($DB->get_records('local_sis_notification_rule', ['cmid' => $event->objectid]) as $rule) {
-            $lock = self::rule_lock($rule->id);
-            try {
-                $now = \core\di::get(\core\clock::class)->time();
-                $transaction = $DB->start_delegated_transaction();
-                try {
-                    // The target is gone, so the cycle restarts like it does for any other change of the target.
-                    $DB->execute(
-                        'UPDATE {local_sis_notification_rule}
-                            SET enabled = 0, activatedat = 0, scanuserid = 0, revision = revision + 1, timemodified = :now
-                          WHERE id = :id',
-                        ['now' => $now, 'id' => $rule->id]
-                    );
-                    $DB->execute(
-                        'UPDATE {local_sis_notification_send}
-                            SET status = :newstatus, reason = :reason, timemodified = :now
-                          WHERE ruleid = :ruleid AND status = :pending',
-                        [
-                            'newstatus' => 'suppressed', 'reason' => 'activity_deleted', 'now' => $now,
-                            'ruleid' => $rule->id, 'pending' => 'pending',
-                        ]
-                    );
-                    $transaction->allow_commit();
-                } catch (\Throwable $e) {
-                    $transaction->rollback($e);
-                }
-            } finally {
-                $lock->release();
+        $lock = self::rule_lock($ruleid);
+        try {
+            if (!$DB->record_exists('local_sis_notification_rule', ['id' => $ruleid, 'cmid' => $cmid])) {
+                return;
             }
+            $now = \core\di::get(\core\clock::class)->time();
+            $transaction = $DB->start_delegated_transaction();
+            try {
+                // The target is gone, so the cycle restarts like it does for any other change of the target.
+                $DB->execute(
+                    'UPDATE {local_sis_notification_rule}
+                        SET enabled = 0, activatedat = 0, scanuserid = 0, revision = revision + 1, timemodified = :now
+                      WHERE id = :id',
+                    ['now' => $now, 'id' => $ruleid]
+                );
+                $DB->execute(
+                    'UPDATE {local_sis_notification_send}
+                        SET status = :newstatus, reason = :reason, timemodified = :now
+                      WHERE ruleid = :ruleid AND status = :pending',
+                    [
+                        'newstatus' => 'suppressed', 'reason' => 'activity_deleted', 'now' => $now,
+                        'ruleid' => $ruleid, 'pending' => 'pending',
+                    ]
+                );
+                $transaction->allow_commit();
+            } catch (\Throwable $e) {
+                $transaction->rollback($e);
+            }
+        } finally {
+            $lock->release();
         }
     }
 
@@ -229,6 +278,55 @@ final class observer {
             }
             $task = new \local_sis_notification\task\lifecycle_cleanup();
             $task->set_custom_data(['kind' => $kind, 'userid' => $userid, 'courseid' => $courseid]);
+            \core\task\manager::queue_adhoc_task($task, true);
+        }
+    }
+
+    /**
+     * Ids of the rules of a course or of an activity.
+     *
+     * @param string $field Either courseid or cmid.
+     * @param int $value Course ID or course module ID.
+     * @return int[] Rule IDs.
+     */
+    private static function rule_ids(string $field, int $value): array {
+        global $DB;
+        return array_map('intval', $DB->get_fieldset_select('local_sis_notification_rule', 'id', "$field = :value", [
+            'value' => $value,
+        ]));
+    }
+
+    /**
+     * Change one rule now, or leave it to an ad hoc task when the rule stays locked.
+     *
+     * Other rules of the same event are not affected: each one is deferred on its own.
+     *
+     * @param string $kind One of course_reset, rule_deleted or activity_deleted.
+     * @param int $ruleid Rule ID.
+     * @param int $cmid Course module ID, for activity_deleted.
+     * @param int $resetat Time of the reset, for course_reset.
+     */
+    private static function run_rule_or_defer(string $kind, int $ruleid, int $cmid = 0, int $resetat = 0): void {
+        try {
+            if ($kind === 'course_reset') {
+                self::reset_rule($ruleid, $resetat);
+            } else if ($kind === 'rule_deleted') {
+                self::delete_rule($ruleid);
+            } else {
+                self::disable_rule_for_deleted_activity($ruleid, $cmid);
+            }
+        } catch (\moodle_exception $e) {
+            if ($e->errorcode !== 'rulelocked') {
+                throw $e;
+            }
+            $data = ['kind' => $kind, 'ruleid' => $ruleid];
+            if ($kind === 'activity_deleted') {
+                $data['cmid'] = $cmid;
+            } else if ($kind === 'course_reset') {
+                $data['resetat'] = $resetat;
+            }
+            $task = new \local_sis_notification\task\lifecycle_cleanup();
+            $task->set_custom_data($data);
             \core\task\manager::queue_adhoc_task($task, true);
         }
     }

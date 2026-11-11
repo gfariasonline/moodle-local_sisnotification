@@ -46,7 +46,7 @@ $PAGE->set_context($context);
 $PAGE->set_pagelayout('incourse');
 $PAGE->set_title(get_string('history', 'local_sis_notification'));
 $PAGE->set_heading($course->fullname);
-if (has_capability('local/sis_notification:manage', $context)) {
+if (course_access::can_manage($course, $context)) {
     $PAGE->navbar->add(
         get_string('rules', 'local_sis_notification'),
         new moodle_url('/local/sis_notification/index.php', ['courseid' => $course->id])

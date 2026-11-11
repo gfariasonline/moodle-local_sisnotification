@@ -213,6 +213,9 @@ class rule_service {
                 if (!$enabled) {
                     self::suppress_pending($rule->id, self::REASON_PAUSED, $now);
                 }
+                $event = $enabled ? \local_sis_notification\event\rule_enabled::class
+                    : \local_sis_notification\event\rule_disabled::class;
+                $event::create_from_rule($rule)->trigger();
             });
         });
     }
@@ -227,11 +230,12 @@ class rule_service {
         global $DB;
 
         self::with_lock($id, static function () use ($DB, $id, $courseid): void {
-            self::get_rule($id, $courseid);
-            self::in_transaction(static function () use ($DB, $id): void {
+            $rule = self::get_rule($id, $courseid);
+            self::in_transaction(static function () use ($DB, $id, $rule): void {
                 $DB->delete_records('local_sis_notification_send', ['ruleid' => $id]);
                 $DB->delete_records('local_sis_notification_state', ['ruleid' => $id]);
                 $DB->delete_records('local_sis_notification_rule', ['id' => $id]);
+                \local_sis_notification\event\rule_deleted::create_from_rule($rule)->trigger();
             });
         });
     }
@@ -292,7 +296,9 @@ class rule_service {
         $record->createdby = (int) $USER->id;
         $record->timecreated = $record->timemodified;
         $record->scanuserid = 0;
-        return $DB->insert_record('local_sis_notification_rule', $record);
+        $record->id = $DB->insert_record('local_sis_notification_rule', $record);
+        \local_sis_notification\event\rule_created::create_from_rule($record)->trigger();
+        return (int) $record->id;
     }
 
     /**
@@ -307,13 +313,16 @@ class rule_service {
 
         $record = self::build_record($new);
         $record->id = $old->id;
-        if (rule_validator::cycle_changed($old, $new)) {
+        $restarted = rule_validator::cycle_changed($old, $new);
+        if ($restarted) {
             $record->revision = (int) $old->revision + 1;
             $record->activatedat = 0;
             $record->scanuserid = 0;
             self::suppress_pending($old->id, self::REASON_REVISED, $record->timemodified);
         }
         $DB->update_record('local_sis_notification_rule', $record);
+        $record->courseid = $old->courseid;
+        \local_sis_notification\event\rule_updated::create_from_rule($record, $restarted)->trigger();
         return (int) $old->id;
     }
 

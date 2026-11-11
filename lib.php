@@ -33,7 +33,7 @@ function local_sis_notification_extend_navigation_course($navigation, $course, $
     if ($course->id == SITEID) {
         return;
     }
-    $canmanage = has_capability('local/sis_notification:manage', $context);
+    $canmanage = \local_sis_notification\local\course_access::can_manage($course, $context);
     $canviewhistory = has_capability('local/sis_notification:viewhistory', $context);
     if (!$canmanage && !$canviewhistory) {
         return;

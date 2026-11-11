@@ -27,7 +27,10 @@ namespace local_sis_notification\task;
 use local_sis_notification\observer;
 
 /**
- * Only the user id and the course id are kept in the task payload.
+ * Finishes lifecycle cleanups that were postponed because a rule was locked.
+ *
+ * The payload only holds ids and the kind of cleanup: enrolment and user (user id and course id), or
+ * course_reset, rule_deleted and activity_deleted (rule id, plus the reset time or the course module id).
  */
 final class lifecycle_cleanup extends \core\task\adhoc_task {
     /**
@@ -40,17 +43,39 @@ final class lifecycle_cleanup extends \core\task\adhoc_task {
 
     /**
      * Repeat the cleanup. A rule that is still locked makes the task fail, and the task manager tries again later.
+     *
+     * Every cleanup is safe to repeat and re-reads what it changes, so a payload that is stale does nothing.
      */
     public function execute(): void {
         $data = $this->get_custom_data();
         $userid = (int)($data->userid ?? 0);
-        if (!$userid) {
-            return;
-        }
-        if (($data->kind ?? '') === 'user') {
-            observer::cleanup_user($userid);
-        } else if (($data->kind ?? '') === 'enrolment') {
-            observer::cleanup_enrolment($userid, (int)($data->courseid ?? 0));
+        $ruleid = (int)($data->ruleid ?? 0);
+        switch ($data->kind ?? '') {
+            case 'user':
+                if ($userid) {
+                    observer::cleanup_user($userid);
+                }
+                break;
+            case 'enrolment':
+                if ($userid) {
+                    observer::cleanup_enrolment($userid, (int)($data->courseid ?? 0));
+                }
+                break;
+            case 'course_reset':
+                if ($ruleid) {
+                    observer::reset_rule($ruleid, (int)($data->resetat ?? 0));
+                }
+                break;
+            case 'rule_deleted':
+                if ($ruleid) {
+                    observer::delete_rule($ruleid);
+                }
+                break;
+            case 'activity_deleted':
+                if ($ruleid && !empty($data->cmid)) {
+                    observer::disable_rule_for_deleted_activity($ruleid, (int)$data->cmid);
+                }
+                break;
         }
     }
 }

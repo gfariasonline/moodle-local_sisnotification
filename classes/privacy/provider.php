@@ -111,13 +111,23 @@ final class provider implements
             }
             $data = (object)['authoredrules' => array_values($DB->get_records(
                 'local_sis_notification_rule',
-                ['courseid' => $context->instanceid, 'createdby' => $userid]
+                ['courseid' => $context->instanceid, 'createdby' => $userid],
+                'id',
+                'id, name, conditiontype, days, cmid, subject, body, repeatdays, maxsends, enabled, activatedat, ' .
+                    'timecreated, timemodified'
             ))];
-            $tables = ['local_sis_notification_state' => 'cycles', 'local_sis_notification_send' => 'dispatches'];
-            foreach ($tables as $table => $key) {
+            // Explicit fields: internal columns (lease, version and scan bookkeeping) are not personal data.
+            $exports = [
+                'local_sis_notification_state' => ['cycles', 's.id, s.ruleid, s.cycle, s.status, s.baseat, s.enrolat, ' .
+                    's.enroluntil, s.observedat, s.lastaccess, s.sentcount, s.nextdue, s.timecreated, s.timemodified'],
+                'local_sis_notification_send' => ['dispatches', 's.id, s.ruleid, s.cycle, s.seq, s.dueat, s.status, ' .
+                    's.reason, s.attempts, s.messageid, s.timecreated, s.timemodified'],
+            ];
+            foreach ($exports as $table => [$key, $fields]) {
                 $data->$key = array_values($DB->get_records_sql(
-                    "SELECT s.* FROM {{$table}} s
-                    JOIN {local_sis_notification_rule} r ON r.id = s.ruleid WHERE r.courseid = :courseid AND s.userid = :userid",
+                    "SELECT $fields FROM {{$table}} s
+                    JOIN {local_sis_notification_rule} r ON r.id = s.ruleid WHERE r.courseid = :courseid AND s.userid = :userid
+                    ORDER BY s.id",
                     ['courseid' => $context->instanceid, 'userid' => $userid]
                 ));
             }

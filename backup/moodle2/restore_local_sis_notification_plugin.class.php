@@ -39,23 +39,88 @@ class restore_local_sis_notification_plugin extends restore_local_plugin {
 
     /**
      * Import one configuration, never its user data or active state.
+     *
+     * A backup file is not trusted: the record is built field by field, the message is cleaned like a submitted one
+     * and the other values are brought back into the ranges the rule editor accepts. The rule is fully validated when
+     * it is enabled, after the activity has been mapped.
+     *
      * @param array $data Backed up fields.
      */
     public function process_sis_notification_rule(array $data): void {
         global $DB, $USER;
         $data = (object)$data;
         $oldid = $data->id;
-        unset($data->id);
-        $data->courseid = $this->task->get_courseid();
-        $data->enabled = 0;
-        $data->activatedat = 0;
-        $data->revision = 1;
-        $data->createdby = $USER->id;
-        $data->timecreated = time();
-        $data->timemodified = time();
-        $data->scanuserid = 0;
-        $id = $DB->insert_record('local_sis_notification_rule', $data);
+        $now = \core\di::get(\core\clock::class)->time();
+        $clean = \local_sis_notification\local\rule_validator::normalise($data, null);
+        $service = \local_sis_notification\local\rule_service::class;
+        $repeatdays = $this->clamp($clean->repeatdays, 0, $service::DAYS_MAX, 0);
+        $record = (object)[
+            'courseid' => $this->task->get_courseid(),
+            'name' => $this->clean_text($clean->name),
+            'conditiontype' => $this->clean_condition($clean->conditiontype),
+            'days' => $this->clamp($clean->days, $service::DAYS_MIN, $service::DAYS_MAX, 7),
+            'cmid' => 0,
+            'subject' => $this->clean_text($clean->subject, true),
+            'body' => $clean->body,
+            'bodyformat' => FORMAT_HTML,
+            'repeatdays' => $repeatdays,
+            'maxsends' => $repeatdays ? $this->clamp($clean->maxsends, 1, $service::MAXSENDS_MAX, 1) : 1,
+            'enabled' => 0,
+            'activatedat' => 0,
+            'revision' => 1,
+            'createdby' => (int)$USER->id,
+            'timecreated' => $now,
+            'timemodified' => $now,
+            'scanuserid' => 0,
+        ];
+        if ($record->conditiontype === $service::CONDITION_ACTIVITY_INCOMPLETE) {
+            // Still the id in the backup: it is mapped once the whole course has been restored.
+            $record->cmid = $this->clamp($clean->cmid, 0, 2147483647, 0);
+        }
+        $id = $DB->insert_record('local_sis_notification_rule', $record);
         $this->set_mapping('local_sis_notification_rule', $oldid, $id);
+    }
+
+    /**
+     * Single line plain text, at most as long as the rule editor accepts.
+     *
+     * @param mixed $value
+     * @param bool $singleline Whether control characters are removed.
+     * @return string
+     */
+    private function clean_text($value, bool $singleline = false): string {
+        $text = clean_param((string)$value, PARAM_TEXT);
+        if ($singleline) {
+            $text = preg_replace('/[\x00-\x1F\x7F]+/', ' ', $text);
+        }
+        return \core_text::substr(trim($text), 0, \local_sis_notification\local\rule_service::TEXT_MAXLENGTH);
+    }
+
+    /**
+     * A known condition type; a rule with an unknown one stays paused and inactivity is only a safe default.
+     *
+     * @param mixed $value
+     * @return string
+     */
+    private function clean_condition($value): string {
+        $types = \local_sis_notification\local\rule_service::get_condition_types();
+        return in_array($value, $types, true) ? $value : \local_sis_notification\local\rule_service::CONDITION_INACTIVITY;
+    }
+
+    /**
+     * Whole number inside a range.
+     *
+     * @param mixed $value
+     * @param int $min Smallest accepted value.
+     * @param int $max Largest accepted value.
+     * @param int $default Value used when the input is not a whole number.
+     * @return int
+     */
+    private function clamp($value, int $min, int $max, int $default): int {
+        if (is_int($value) || (is_string($value) && preg_match('/^\s*-?\d+\s*$/', $value))) {
+            return min($max, max($min, (int)$value));
+        }
+        return $default;
     }
 
     /**

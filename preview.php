@@ -22,6 +22,7 @@
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
+use local_sis_notification\local\course_access;
 use local_sis_notification\local\preview_service;
 use local_sis_notification\local\rule_service;
 
@@ -33,7 +34,7 @@ $id = required_param('id', PARAM_INT);
 $course = get_course($courseid);
 require_login($course);
 $context = context_course::instance($course->id);
-require_capability('local/sis_notification:manage', $context);
+course_access::require_manage($course, $context);
 
 $returnurl = new moodle_url('/local/sis_notification/index.php', ['courseid' => $course->id]);
 $pageurl = new moodle_url('/local/sis_notification/preview.php', ['courseid' => $course->id, 'id' => $id]);

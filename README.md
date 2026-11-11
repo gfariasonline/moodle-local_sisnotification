@@ -32,11 +32,11 @@ Reservations, a unique key and locks prevent repeated workers from sending the s
 
 Supported variables: `{firstname}`, `{fullname}`, `{coursename}`, `{courseurl}`, `{days}`. Activity rules also accept `{activityname}` and `{activityurl}`. HTML is filtered. Attachments and uploaded images are not supported.
 
-- `local/sis_notification:manage`: manage rules in the course.
+- `local/sis_notification:manage`: manage rules in the course. Rules apply to the whole course, so in a course whose group mode is separate groups the user also needs `moodle/site:accessallgroups`; without it the rules cannot be created, edited, enabled, previewed or deleted. Viewing the history is not affected.
 - `local/sis_notification:viewhistory`: view dispatch history, respecting separate groups.
 - `local/sis_notification:receive`: eligibility to receive reminders (student archetype by default).
 
-Changing a rule's condition, days or activity requires pausing it and explicitly restarting its cycle. Editing text preserves counters. Course backups contain configuration only; restored rules are disabled and activity IDs are remapped. Resetting a course pauses rules and clears student cycles. Deleting an activity used by a rule pauses it and restarts its cycle. Erasing the data of a whole course removes the personal state and pauses its rules to avoid immediately recreating erased data; erasing some users removes only their state and leaves the rules running. Unenrolling or deleting a user ends their cycles; when a rule is busy at that moment, an ad hoc task finishes the cleanup later.
+Changing a rule's condition, days or activity requires pausing it and explicitly restarting its cycle. Editing text preserves counters. Course backups contain configuration only; restored rules are disabled and activity IDs are remapped. Resetting a course pauses rules and clears student cycles. Deleting an activity used by a rule pauses it and restarts its cycle. Erasing the data of a whole course removes the personal state and pauses its rules to avoid immediately recreating erased data; erasing some users removes only their state and leaves the rules running. Unenrolling or deleting a user ends their cycles; when a rule is busy at that moment, an ad hoc task finishes the cleanup later. The same applies to a course reset, the deletion of a course and the deletion of an activity: a busy rule never aborts them, only that rule is postponed to an ad hoc task. Creating, changing, enabling, pausing and deleting a rule trigger events (`rule_created`, `rule_updated`, `rule_enabled`, `rule_disabled`, `rule_deleted`) that only carry ids, never the message.
 
 History retention defaults to 180 days and applies to accepted and cancelled dispatches. Cycle counters are retained while the rule exists to prevent retention cleanup from repeating a completed reminder. Unknown outcomes, and dispatches that are still pending or processing, are never removed by the retention cleanup, so they remain available for investigation.
 
@@ -47,6 +47,17 @@ Validated on 16 October 2026 with GitHub Actions (Moodle Plugin CI): Moodle 4.5 
 Version 0.1.1 was re-run locally on 19 October 2026: PHPUnit on Moodle 4.5 (PHP 8.1 / MariaDB) and Moodle 5.3 (PHP 8.3 / MariaDB), Behat on Moodle 4.5, and the Moodle coding standard on both.
 
 ## Changelog
+
+### 0.1.2
+
+- Course reset, course deletion and activity deletion no longer fail when a rule stays locked: each busy rule is postponed to the `lifecycle_cleanup` ad hoc task (repeatable and safe to replay) and the other rules are processed normally. The rule UI still reports a busy rule.
+- The course reset no longer overwrites the revision of a rule that was changed while the event was waiting for the lock.
+- In courses that use separate groups, managing rules (create, edit, enable, pause, preview, delete) requires `moodle/site:accessallgroups` in addition to `local/sis_notification:manage`.
+- Restoring a backup cleans the rules like the editor does: the message HTML is filtered, unknown conditions fall back to a paused inactivity rule, and numbers and texts are limited to the accepted ranges. The record is built field by field.
+- Dispatches whose processing lease expired are marked uncertain with the reason `lease_expired` and a new modification time.
+- The privacy export lists explicit fields instead of whole rows.
+- New events for auditing: rule created, updated, enabled, paused and deleted (ids only).
+- Removed unused language strings.
 
 ### 0.1.1
 

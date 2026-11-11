@@ -23,6 +23,7 @@
  */
 
 use local_sis_notification\form\rule_form;
+use local_sis_notification\local\course_access;
 use local_sis_notification\local\rule_service;
 
 require_once(__DIR__ . '/../../config.php');
@@ -33,7 +34,7 @@ $id = optional_param('id', 0, PARAM_INT);
 $course = get_course($courseid);
 require_login($course);
 $context = context_course::instance($course->id);
-require_capability('local/sis_notification:manage', $context);
+course_access::require_manage($course, $context);
 
 $returnurl = new moodle_url('/local/sis_notification/index.php', ['courseid' => $course->id]);
 $pageurl = new moodle_url('/local/sis_notification/edit.php', ['courseid' => $course->id, 'id' => $id]);

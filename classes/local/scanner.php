@@ -121,12 +121,14 @@ final class scanner {
             \core\task\manager::queue_adhoc_task($task, true);
             $budget->tasks--;
         }
-        $DB->set_field_select(
-            'local_sis_notification_send',
-            'status',
-            'uncertain',
-            'ruleid = :ruleid AND status = :status AND leaseuntil < :now',
-            ['ruleid' => $rule->id, 'status' => 'processing', 'now' => $now]
+        $DB->execute(
+            'UPDATE {local_sis_notification_send}
+                SET status = :newstatus, reason = :reason, timemodified = :modified
+              WHERE ruleid = :ruleid AND status = :status AND leaseuntil < :now',
+            [
+                'newstatus' => 'uncertain', 'reason' => 'lease_expired', 'modified' => $now,
+                'ruleid' => $rule->id, 'status' => 'processing', 'now' => $now,
+            ]
         );
     }
 }

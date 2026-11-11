@@ -27,6 +27,43 @@ use stdClass;
  */
 final class course_access {
     /**
+     * Whether the current user can create, change, enable, preview and delete the rules of a course.
+     *
+     * Rules apply to the whole course, so in a course that uses separate groups the user also needs to be able
+     * to access all groups; otherwise a group teacher would change what is sent to students of other groups.
+     *
+     * @param stdClass $course
+     * @param \context $context Course context.
+     * @return bool
+     */
+    public static function can_manage(stdClass $course, \context $context): bool {
+        if (!has_capability('local/sis_notification:manage', $context)) {
+            return false;
+        }
+        return groups_get_course_groupmode($course) != SEPARATEGROUPS
+            || has_capability('moodle/site:accessallgroups', $context);
+    }
+
+    /**
+     * Require that the current user can manage the rules of a course.
+     *
+     * @param stdClass $course
+     * @param \context $context Course context.
+     * @throws \required_capability_exception
+     */
+    public static function require_manage(stdClass $course, \context $context): void {
+        require_capability('local/sis_notification:manage', $context);
+        if (!self::can_manage($course, $context)) {
+            throw new \required_capability_exception(
+                $context,
+                'moodle/site:accessallgroups',
+                'error_manageallgroups',
+                'local_sis_notification'
+            );
+        }
+    }
+
+    /**
      * Activities that can be used by an activity rule.
      *
      * @param stdClass $course

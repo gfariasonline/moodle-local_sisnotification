@@ -22,6 +22,7 @@
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
+use local_sis_notification\local\course_access;
 use local_sis_notification\local\rule_service;
 
 require_once(__DIR__ . '/../../config.php');
@@ -33,10 +34,10 @@ $id = optional_param('id', 0, PARAM_INT);
 $course = get_course($courseid);
 require_login($course);
 $context = context_course::instance($course->id);
-$canmanage = has_capability('local/sis_notification:manage', $context);
+$canmanage = course_access::can_manage($course, $context);
 $canviewhistory = has_capability('local/sis_notification:viewhistory', $context);
 if (!$canmanage && !$canviewhistory) {
-    require_capability('local/sis_notification:manage', $context);
+    course_access::require_manage($course, $context);
 }
 
 $pageurl = new moodle_url('/local/sis_notification/index.php', ['courseid' => $course->id]);
@@ -49,7 +50,7 @@ $PAGE->set_heading($course->fullname);
 // Changes are only accepted as POST requests with a valid session key.
 if (data_submitted() && in_array($action, ['enable', 'pause', 'delete'], true)) {
     require_sesskey();
-    require_capability('local/sis_notification:manage', $context);
+    course_access::require_manage($course, $context);
     try {
         $rule = rule_service::get_rule($id, $course->id);
         $name = format_string($rule->name, true, ['context' => $context]);
