@@ -24,6 +24,8 @@ namespace local_sisnotification\local;
  * @author     Thiago Serrão
  * @copyright  2026 SIS
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ *
+ * @covers \local_sisnotification\local\legacy_migration
  */
 final class legacy_migration_test extends \advanced_testcase {
     /**
