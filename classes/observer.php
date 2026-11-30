@@ -17,12 +17,12 @@
 /**
  * Reconcile course, enrolment and user lifecycle changes.
  *
- * @package    local_sis_notification
+ * @package    local_sisnotification
  * @copyright  2026 Thiago Serrao
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-namespace local_sis_notification;
+namespace local_sisnotification;
 
 /**
  * Lifecycle callbacks never send notifications.
@@ -57,18 +57,18 @@ final class observer {
         global $DB;
         $lock = self::rule_lock($ruleid);
         try {
-            $rule = $DB->get_record('local_sis_notification_rule', ['id' => $ruleid], 'id, timemodified');
+            $rule = $DB->get_record('local_sisnotification_rule', ['id' => $ruleid], 'id, timemodified');
             if (!$rule || ($resetat > 0 && (int)$rule->timemodified > $resetat)) {
                 return;
             }
             $now = \core\di::get(\core\clock::class)->time();
             $transaction = $DB->start_delegated_transaction();
             try {
-                $DB->delete_records('local_sis_notification_send', ['ruleid' => $ruleid]);
-                $DB->delete_records('local_sis_notification_state', ['ruleid' => $ruleid]);
+                $DB->delete_records('local_sisnotification_send', ['ruleid' => $ruleid]);
+                $DB->delete_records('local_sisnotification_state', ['ruleid' => $ruleid]);
                 // The revision is increased in SQL so a change made while this event was waiting is not overwritten.
                 $DB->execute(
-                    'UPDATE {local_sis_notification_rule}
+                    'UPDATE {local_sisnotification_rule}
                         SET enabled = 0, activatedat = 0, scanuserid = 0, revision = revision + 1, timemodified = :now
                       WHERE id = :id',
                     ['now' => $now, 'id' => $ruleid]
@@ -108,9 +108,9 @@ final class observer {
         try {
             $transaction = $DB->start_delegated_transaction();
             try {
-                $DB->delete_records('local_sis_notification_send', ['ruleid' => $ruleid]);
-                $DB->delete_records('local_sis_notification_state', ['ruleid' => $ruleid]);
-                $DB->delete_records('local_sis_notification_rule', ['id' => $ruleid]);
+                $DB->delete_records('local_sisnotification_send', ['ruleid' => $ruleid]);
+                $DB->delete_records('local_sisnotification_state', ['ruleid' => $ruleid]);
+                $DB->delete_records('local_sisnotification_rule', ['id' => $ruleid]);
                 $transaction->allow_commit();
             } catch (\Throwable $e) {
                 $transaction->rollback($e);
@@ -145,7 +145,7 @@ final class observer {
         global $DB;
         $lock = self::rule_lock($ruleid);
         try {
-            if (!$DB->record_exists('local_sis_notification_rule', ['id' => $ruleid, 'cmid' => $cmid])) {
+            if (!$DB->record_exists('local_sisnotification_rule', ['id' => $ruleid, 'cmid' => $cmid])) {
                 return;
             }
             $now = \core\di::get(\core\clock::class)->time();
@@ -153,13 +153,13 @@ final class observer {
             try {
                 // The target is gone, so the cycle restarts like it does for any other change of the target.
                 $DB->execute(
-                    'UPDATE {local_sis_notification_rule}
+                    'UPDATE {local_sisnotification_rule}
                         SET enabled = 0, activatedat = 0, scanuserid = 0, revision = revision + 1, timemodified = :now
                       WHERE id = :id',
                     ['now' => $now, 'id' => $ruleid]
                 );
                 $DB->execute(
-                    'UPDATE {local_sis_notification_send}
+                    'UPDATE {local_sisnotification_send}
                         SET status = :newstatus, reason = :reason, timemodified = :now
                       WHERE ruleid = :ruleid AND status = :pending',
                     [
@@ -213,10 +213,10 @@ final class observer {
         ) {
             return;
         }
-        foreach ($DB->get_records('local_sis_notification_rule', ['courseid' => $courseid]) as $rule) {
+        foreach ($DB->get_records('local_sisnotification_rule', ['courseid' => $courseid]) as $rule) {
             $lock = self::rule_lock($rule->id);
             try {
-                $DB->set_field('local_sis_notification_state', 'status', 'ended', ['ruleid' => $rule->id, 'userid' => $userid]);
+                $DB->set_field('local_sisnotification_state', 'status', 'ended', ['ruleid' => $rule->id, 'userid' => $userid]);
             } finally {
                 $lock->release();
             }
@@ -233,18 +233,18 @@ final class observer {
     public static function cleanup_user(int $userid): void {
         global $DB;
         $ruleids = array_unique(array_merge(
-            $DB->get_fieldset_select('local_sis_notification_state', 'ruleid', 'userid = :userid', ['userid' => $userid]),
-            $DB->get_fieldset_select('local_sis_notification_send', 'ruleid', 'userid = :userid', ['userid' => $userid]),
-            $DB->get_fieldset_select('local_sis_notification_rule', 'id', 'createdby = :userid', ['userid' => $userid])
+            $DB->get_fieldset_select('local_sisnotification_state', 'ruleid', 'userid = :userid', ['userid' => $userid]),
+            $DB->get_fieldset_select('local_sisnotification_send', 'ruleid', 'userid = :userid', ['userid' => $userid]),
+            $DB->get_fieldset_select('local_sisnotification_rule', 'id', 'createdby = :userid', ['userid' => $userid])
         ));
         foreach ($ruleids as $ruleid) {
             $lock = self::rule_lock((int)$ruleid);
             try {
                 $transaction = $DB->start_delegated_transaction();
                 try {
-                    $DB->delete_records('local_sis_notification_send', ['ruleid' => $ruleid, 'userid' => $userid]);
-                    $DB->delete_records('local_sis_notification_state', ['ruleid' => $ruleid, 'userid' => $userid]);
-                    $DB->set_field('local_sis_notification_rule', 'createdby', 0, ['id' => $ruleid, 'createdby' => $userid]);
+                    $DB->delete_records('local_sisnotification_send', ['ruleid' => $ruleid, 'userid' => $userid]);
+                    $DB->delete_records('local_sisnotification_state', ['ruleid' => $ruleid, 'userid' => $userid]);
+                    $DB->set_field('local_sisnotification_rule', 'createdby', 0, ['id' => $ruleid, 'createdby' => $userid]);
                     $transaction->allow_commit();
                 } catch (\Throwable $e) {
                     $transaction->rollback($e);
@@ -276,7 +276,7 @@ final class observer {
             if ($e->errorcode !== 'rulelocked') {
                 throw $e;
             }
-            $task = new \local_sis_notification\task\lifecycle_cleanup();
+            $task = new \local_sisnotification\task\lifecycle_cleanup();
             $task->set_custom_data(['kind' => $kind, 'userid' => $userid, 'courseid' => $courseid]);
             \core\task\manager::queue_adhoc_task($task, true);
         }
@@ -291,7 +291,7 @@ final class observer {
      */
     private static function rule_ids(string $field, int $value): array {
         global $DB;
-        return array_map('intval', $DB->get_fieldset_select('local_sis_notification_rule', 'id', "$field = :value", [
+        return array_map('intval', $DB->get_fieldset_select('local_sisnotification_rule', 'id', "$field = :value", [
             'value' => $value,
         ]));
     }
@@ -325,7 +325,7 @@ final class observer {
             } else if ($kind === 'course_reset') {
                 $data['resetat'] = $resetat;
             }
-            $task = new \local_sis_notification\task\lifecycle_cleanup();
+            $task = new \local_sisnotification\task\lifecycle_cleanup();
             $task->set_custom_data($data);
             \core\task\manager::queue_adhoc_task($task, true);
         }
@@ -337,9 +337,9 @@ final class observer {
      * @return \core\lock\lock
      */
     private static function rule_lock(int $ruleid): \core\lock\lock {
-        $lock = \local_sis_notification\local\dispatch_service::lock($ruleid, self::$locktimeout);
+        $lock = \local_sisnotification\local\dispatch_service::lock($ruleid, self::$locktimeout);
         if (!$lock) {
-            throw new \moodle_exception('rulelocked', 'local_sis_notification');
+            throw new \moodle_exception('rulelocked', 'local_sisnotification');
         }
         return $lock;
     }

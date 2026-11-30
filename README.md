@@ -12,15 +12,26 @@ Each rule has a subject, message, delay, optional repeat interval and a maximum 
 
 ## Installation
 
-Install the `sis_notification` directory under Moodle's `local/` directory and complete the normal administrator upgrade. In Moodle installations with a public directory, use `public/local/sis_notification`.
+Install the `sisnotification` directory under Moodle's `local/` directory and complete the normal administrator upgrade. In Moodle installations with a public directory, use `public/local/sisnotification`.
 
 Configure cron normally. Discovery runs every five minutes and uses Moodle ad hoc tasks for delivery. A delayed cron does not send all missed repetitions at once. The batch size limits recipients examined and tasks queued globally per discovery run; a cursor rotates between rules.
 
 The initial release is alpha. Moodle 4.5 is the minimum API target; support for a version requires testing on that version. See the validation record supplied with the release for environments actually tested.
 
+## Upgrading from local_sis_notification ##
+
+This plugin used to be called `local_sis_notification`. A site that has the former plugin installed does not lose anything:
+
+1. Remove the former plugin's folder (`local/sis_notification`). Do **not** uninstall it from the Moodle admin, that would delete its data.
+2. Add this plugin's folder (`local/sisnotification`) and run the Moodle upgrade.
+
+During installation this plugin moves the former data to its own name: tables, settings, role permissions, scheduled task changes, message preferences, sent notifications and stored files. The former plugin then disappears from the plugin list. If the former folder is still present, the upgrade stops and asks to remove it. The former plugin must be at version 2026101600 or later; an older one stops the upgrade with a message asking to update it first.
+
+Course backups made with the former plugin do not restore its data into this one.
+
 ## Eligibility and delivery
 
-Both the account and course enrolment must be active immediately before sending. Deleted, suspended or unconfirmed accounts, suspended enrolments, expired/future enrolments and disabled enrolment instances cannot receive notifications. At least one active enrolment and the `local/sis_notification:receive` capability are required. Multiple enrolments never duplicate a recipient.
+Both the account and course enrolment must be active immediately before sending. Deleted, suspended or unconfirmed accounts, suspended enrolments, expired/future enrolments and disabled enrolment instances cannot receive notifications. At least one active enrolment and the `local/sisnotification:receive` capability are required. Multiple enrolments never duplicate a recipient.
 
 Course and activity completion is read through Moodle APIs; the plugin does not change completion, grades or enrolments. Pending course completion aggregation defers the notification, and so does disabled completion tracking: the rule resumes by itself when tracking is enabled again. Hidden or ended courses do not send reminders. An unavailable activity does not send reminders.
 
@@ -32,9 +43,9 @@ Reservations, a unique key and locks prevent repeated workers from sending the s
 
 Supported variables: `{firstname}`, `{fullname}`, `{coursename}`, `{courseurl}`, `{days}`. Activity rules also accept `{activityname}` and `{activityurl}`. HTML is filtered. Attachments and uploaded images are not supported.
 
-- `local/sis_notification:manage`: manage rules in the course. Rules apply to the whole course, so in a course whose group mode is separate groups the user also needs `moodle/site:accessallgroups`; without it the rules cannot be created, edited, enabled, previewed or deleted. Viewing the history is not affected.
-- `local/sis_notification:viewhistory`: view dispatch history, respecting separate groups.
-- `local/sis_notification:receive`: eligibility to receive reminders (student archetype by default).
+- `local/sisnotification:manage`: manage rules in the course. Rules apply to the whole course, so in a course whose group mode is separate groups the user also needs `moodle/site:accessallgroups`; without it the rules cannot be created, edited, enabled, previewed or deleted. Viewing the history is not affected.
+- `local/sisnotification:viewhistory`: view dispatch history, respecting separate groups.
+- `local/sisnotification:receive`: eligibility to receive reminders (student archetype by default).
 
 Changing a rule's condition, days or activity requires pausing it and explicitly restarting its cycle. Editing text preserves counters. Course backups contain configuration only; restored rules are disabled and activity IDs are remapped. Resetting a course pauses rules and clears student cycles. Deleting an activity used by a rule pauses it and restarts its cycle. Erasing the data of a whole course removes the personal state and pauses its rules to avoid immediately recreating erased data; erasing some users removes only their state and leaves the rules running. Unenrolling or deleting a user ends their cycles; when a rule is busy at that moment, an ad hoc task finishes the cleanup later. The same applies to a course reset, the deletion of a course and the deletion of an activity: a busy rule never aborts them, only that rule is postponed to an ad hoc task. Creating, changing, enabling, pausing and deleting a rule trigger events (`rule_created`, `rule_updated`, `rule_enabled`, `rule_disabled`, `rule_deleted`) that only carry ids, never the message.
 
@@ -48,11 +59,16 @@ Version 0.1.1 was re-run locally on 19 October 2026: PHPUnit on Moodle 4.5 (PHP 
 
 ## Changelog
 
+### 0.2.0
+
+- The component is renamed from `local_sis_notification` to `local_sisnotification` (folder `local/sisnotification`). Tables, capabilities, strings, classes and message providers use the new name.
+- Installing this version on a site that has `local_sis_notification` moves its data automatically; see "Upgrading from local_sis_notification".
+
 ### 0.1.2
 
 - Course reset, course deletion and activity deletion no longer fail when a rule stays locked: each busy rule is postponed to the `lifecycle_cleanup` ad hoc task (repeatable and safe to replay) and the other rules are processed normally. The rule UI still reports a busy rule.
 - The course reset no longer overwrites the revision of a rule that was changed while the event was waiting for the lock.
-- In courses that use separate groups, managing rules (create, edit, enable, pause, preview, delete) requires `moodle/site:accessallgroups` in addition to `local/sis_notification:manage`.
+- In courses that use separate groups, managing rules (create, edit, enable, pause, preview, delete) requires `moodle/site:accessallgroups` in addition to `local/sisnotification:manage`.
 - Restoring a backup cleans the rules like the editor does: the message HTML is filtered, unknown conditions fall back to a paused inactivity rule, and numbers and texts are limited to the accepted ranges. The record is built field by field.
 - Dispatches whose processing lease expired are marked uncertain with the reason `lease_expired` and a new modification time.
 - The privacy export lists explicit fields instead of whole rows.

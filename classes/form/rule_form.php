@@ -17,15 +17,15 @@
 /**
  * Form to create and edit a notification rule.
  *
- * @package    local_sis_notification
+ * @package    local_sisnotification
  * @copyright  2026 Thiago Serrao
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-namespace local_sis_notification\form;
+namespace local_sisnotification\form;
 
-use local_sis_notification\local\course_access;
-use local_sis_notification\local\rule_service;
+use local_sisnotification\local\course_access;
+use local_sisnotification\local\rule_service;
 
 defined('MOODLE_INTERNAL') || die();
 
@@ -35,7 +35,7 @@ require_once($CFG->libdir . '/formslib.php');
 /**
  * Rule form. The custom data has the course and, when editing, the stored rule.
  *
- * @package    local_sis_notification
+ * @package    local_sisnotification
  * @copyright  2026 Thiago Serrao
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -55,34 +55,34 @@ class rule_form extends \moodleform {
         $mform->addElement('hidden', 'id', $rule->id ?? 0);
         $mform->setType('id', PARAM_INT);
 
-        $mform->addElement('header', 'generalhdr', get_string('general', 'local_sis_notification'));
-        $mform->addElement('text', 'name', get_string('name', 'local_sis_notification'), ['size' => 50, 'maxlength' => 255]);
+        $mform->addElement('header', 'generalhdr', get_string('general', 'local_sisnotification'));
+        $mform->addElement('text', 'name', get_string('name', 'local_sisnotification'), ['size' => 50, 'maxlength' => 255]);
         $mform->setType('name', PARAM_TEXT);
         $mform->addRule('name', null, 'required', null, 'client');
         $mform->addRule('name', get_string('maximumchars', '', 255), 'maxlength', 255, 'client');
 
-        $mform->addElement('header', 'conditionhdr', get_string('condition', 'local_sis_notification'));
+        $mform->addElement('header', 'conditionhdr', get_string('condition', 'local_sisnotification'));
         if ($locked) {
-            $mform->addElement('static', 'lockednote', '', get_string('cyclelockednote', 'local_sis_notification'));
+            $mform->addElement('static', 'lockednote', '', get_string('cyclelockednote', 'local_sisnotification'));
         } else if ($rule) {
-            $mform->addElement('static', 'changenote', '', get_string('cyclechangenote', 'local_sis_notification'));
+            $mform->addElement('static', 'changenote', '', get_string('cyclechangenote', 'local_sisnotification'));
         }
 
         $types = [];
         foreach (rule_service::get_condition_types() as $type) {
-            $types[$type] = get_string('conditiontype_' . $type, 'local_sis_notification');
+            $types[$type] = get_string('conditiontype_' . $type, 'local_sisnotification');
         }
-        $mform->addElement('select', 'conditiontype', get_string('conditiontype', 'local_sis_notification'), $types);
+        $mform->addElement('select', 'conditiontype', get_string('conditiontype', 'local_sisnotification'), $types);
 
-        $mform->addElement('text', 'days', get_string('days', 'local_sis_notification'), ['size' => 6, 'maxlength' => 4]);
+        $mform->addElement('text', 'days', get_string('days', 'local_sisnotification'), ['size' => 6, 'maxlength' => 4]);
         $mform->setType('days', PARAM_RAW_TRIMMED);
         $mform->setDefault('days', 7);
-        $mform->addHelpButton('days', 'days', 'local_sis_notification');
+        $mform->addHelpButton('days', 'days', 'local_sisnotification');
 
         $activities = [0 => get_string('choosedots')] + course_access::get_activity_options($course);
-        $mform->addElement('select', 'cmid', get_string('cmid', 'local_sis_notification'), $activities);
+        $mform->addElement('select', 'cmid', get_string('cmid', 'local_sisnotification'), $activities);
         $mform->setType('cmid', PARAM_INT);
-        $mform->addHelpButton('cmid', 'cmid', 'local_sis_notification');
+        $mform->addHelpButton('cmid', 'cmid', 'local_sisnotification');
         $mform->hideIf('cmid', 'conditiontype', 'neq', rule_service::CONDITION_ACTIVITY_INCOMPLETE);
 
         if ($locked) {
@@ -95,43 +95,43 @@ class rule_form extends \moodleform {
 
         $this->add_message_fields($context, $rule === null);
 
-        $mform->addElement('header', 'sendinghdr', get_string('sending', 'local_sis_notification'));
-        $mform->addElement('text', 'repeatdays', get_string('repeatdays', 'local_sis_notification'), [
+        $mform->addElement('header', 'sendinghdr', get_string('sending', 'local_sisnotification'));
+        $mform->addElement('text', 'repeatdays', get_string('repeatdays', 'local_sisnotification'), [
             'size' => 6, 'maxlength' => 4,
         ]);
         $mform->setType('repeatdays', PARAM_RAW_TRIMMED);
         $mform->setDefault('repeatdays', 0);
-        $mform->addHelpButton('repeatdays', 'repeatdays', 'local_sis_notification');
+        $mform->addHelpButton('repeatdays', 'repeatdays', 'local_sisnotification');
 
         $maxsends = range(1, rule_service::MAXSENDS_MAX);
         $mform->addElement(
             'select',
             'maxsends',
-            get_string('maxsends', 'local_sis_notification'),
+            get_string('maxsends', 'local_sisnotification'),
             array_combine($maxsends, $maxsends)
         );
         $mform->setType('maxsends', PARAM_INT);
         $mform->setDefault('maxsends', 1);
-        $mform->addHelpButton('maxsends', 'maxsends', 'local_sis_notification');
+        $mform->addHelpButton('maxsends', 'maxsends', 'local_sisnotification');
         $mform->hideIf('maxsends', 'repeatdays', 'eq', '0');
 
         if ($rule && !$locked) {
             $mform->addElement(
                 'advcheckbox',
                 'resetcycle',
-                get_string('resetcycle', 'local_sis_notification'),
-                get_string('resetcycle_check', 'local_sis_notification')
+                get_string('resetcycle', 'local_sisnotification'),
+                get_string('resetcycle_check', 'local_sisnotification')
             );
             $mform->setType('resetcycle', PARAM_BOOL);
-            $mform->addHelpButton('resetcycle', 'resetcycle', 'local_sis_notification');
+            $mform->addHelpButton('resetcycle', 'resetcycle', 'local_sisnotification');
         }
 
         if (!$rule) {
             $mform->addElement(
                 'advcheckbox',
                 'enableonsave',
-                get_string('enableonsave', 'local_sis_notification'),
-                get_string('enableonsave_check', 'local_sis_notification')
+                get_string('enableonsave', 'local_sisnotification'),
+                get_string('enableonsave_check', 'local_sisnotification')
             );
             $mform->setType('enableonsave', PARAM_BOOL);
             $mform->setDefault('enableonsave', 1);
@@ -182,14 +182,14 @@ class rule_form extends \moodleform {
      */
     private function add_message_fields(\context $context, bool $isnew): void {
         $mform = $this->_form;
-        $mform->addElement('header', 'messagehdr', get_string('message', 'local_sis_notification'));
-        $mform->addElement('text', 'subject', get_string('subject', 'local_sis_notification'), [
+        $mform->addElement('header', 'messagehdr', get_string('message', 'local_sisnotification'));
+        $mform->addElement('text', 'subject', get_string('subject', 'local_sisnotification'), [
             'size' => 60, 'maxlength' => rule_service::TEXT_MAXLENGTH,
         ]);
         $mform->setType('subject', PARAM_TEXT);
         $mform->addRule('subject', null, 'required', null, 'client');
 
-        $mform->addElement('editor', 'body', get_string('body', 'local_sis_notification'), null, [
+        $mform->addElement('editor', 'body', get_string('body', 'local_sisnotification'), null, [
             'maxfiles' => 0,
             'subdirs' => 0,
             'context' => $context,
@@ -200,9 +200,9 @@ class rule_form extends \moodleform {
         $mform->setType('body', PARAM_RAW);
         $mform->addRule('body', null, 'required', null, 'client');
         if ($isnew) {
-            $mform->setDefault('subject', get_string('defaultsubject', 'local_sis_notification'));
+            $mform->setDefault('subject', get_string('defaultsubject', 'local_sisnotification'));
             $mform->setDefault('body', [
-                'text' => get_string('defaultbody', 'local_sis_notification'),
+                'text' => get_string('defaultbody', 'local_sisnotification'),
                 'format' => FORMAT_HTML,
             ]);
         }
@@ -212,9 +212,9 @@ class rule_form extends \moodleform {
         $mform->addElement(
             'static',
             'variableshelp',
-            get_string('variables', 'local_sis_notification'),
-            \html_writer::tag('p', s(get_string('variables_common', 'local_sis_notification', $common)), ['class' => 'mb-1']) .
-            \html_writer::tag('p', s(get_string('variables_activity', 'local_sis_notification', $activity)), ['class' => 'mb-0'])
+            get_string('variables', 'local_sisnotification'),
+            \html_writer::tag('p', s(get_string('variables_common', 'local_sisnotification', $common)), ['class' => 'mb-1']) .
+            \html_writer::tag('p', s(get_string('variables_activity', 'local_sisnotification', $activity)), ['class' => 'mb-0'])
         );
     }
 }

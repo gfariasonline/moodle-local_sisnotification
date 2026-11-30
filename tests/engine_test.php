@@ -17,21 +17,21 @@
 /**
  * Notification eligibility and delivery tests.
  *
- * @package    local_sis_notification
+ * @package    local_sisnotification
  * @copyright  2026 Thiago Serrao
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-namespace local_sis_notification;
+namespace local_sisnotification;
 
-use local_sis_notification\local\dispatch_service;
-use local_sis_notification\local\recipient_selector;
+use local_sisnotification\local\dispatch_service;
+use local_sisnotification\local\recipient_selector;
 
 #[\PHPUnit\Framework\Attributes\CoversClass(dispatch_service::class)]
 /**
  * Exercise real enrolments, completion and the messaging sink.
  *
- * @covers \local_sis_notification\local\dispatch_service
+ * @covers \local_sisnotification\local\dispatch_service
  */
 final class engine_test extends \advanced_testcase {
     /**
@@ -53,7 +53,7 @@ final class engine_test extends \advanced_testcase {
             'activatedat' => $now - 20 * DAYSECS, 'revision' => 1, 'createdby' => 2,
             'timecreated' => $now, 'timemodified' => $now, 'scanuserid' => 0,
         ];
-        $rule->id = $DB->insert_record('local_sis_notification_rule', $rule);
+        $rule->id = $DB->insert_record('local_sisnotification_rule', $rule);
         return [$course, $user, $rule, $now];
     }
 
@@ -65,7 +65,7 @@ final class engine_test extends \advanced_testcase {
         [$course, $user, $rule, $now] = $this->fixture();
         $this->assertTrue(recipient_selector::get_eligibility($course->id, $user->id, $now)->eligible);
         dispatch_service::scan($now);
-        $send = $DB->get_record('local_sis_notification_send', ['ruleid' => $rule->id], '*', MUST_EXIST);
+        $send = $DB->get_record('local_sisnotification_send', ['ruleid' => $rule->id], '*', MUST_EXIST);
         $sink = $this->redirectMessages();
         $DB->set_field('user', 'suspended', 1, ['id' => $user->id]);
         dispatch_service::process($send->id, $now);
@@ -82,7 +82,7 @@ final class engine_test extends \advanced_testcase {
         dispatch_service::process($send->id, $now);
         dispatch_service::scan($now);
         $this->assertCount(1, $sink->get_messages());
-        $this->assertEquals('accepted', $DB->get_field('local_sis_notification_send', 'status', ['id' => $send->id]));
+        $this->assertEquals('accepted', $DB->get_field('local_sisnotification_send', 'status', ['id' => $send->id]));
     }
 
     /**
@@ -112,20 +112,20 @@ final class engine_test extends \advanced_testcase {
     public function test_threshold_and_new_inactivity_episode(): void {
         global $DB;
         [$course, $user, $rule, $now] = $this->fixture();
-        $DB->set_field('local_sis_notification_rule', 'activatedat', $now - 7 * DAYSECS + 1, ['id' => $rule->id]);
+        $DB->set_field('local_sisnotification_rule', 'activatedat', $now - 7 * DAYSECS + 1, ['id' => $rule->id]);
         dispatch_service::scan($now);
-        $this->assertEquals(0, $DB->count_records('local_sis_notification_send'));
+        $this->assertEquals(0, $DB->count_records('local_sisnotification_send'));
         dispatch_service::scan($now + 1);
-        $this->assertEquals(1, $DB->count_records('local_sis_notification_send'));
+        $this->assertEquals(1, $DB->count_records('local_sisnotification_send'));
         $sink = $this->redirectMessages();
-        $send = $DB->get_record('local_sis_notification_send', ['ruleid' => $rule->id]);
+        $send = $DB->get_record('local_sisnotification_send', ['ruleid' => $rule->id]);
         dispatch_service::process($send->id, $now + 1);
         $this->assertCount(1, $sink->get_messages());
         $DB->insert_record('user_lastaccess', (object)['userid' => $user->id, 'courseid' => $course->id, 'timeaccess' => $now + 2]);
         dispatch_service::scan($now + 2);
-        $this->assertEquals(1, $DB->count_records('local_sis_notification_send'));
+        $this->assertEquals(1, $DB->count_records('local_sisnotification_send'));
         dispatch_service::scan($now + 2 + 7 * DAYSECS);
-        $this->assertEquals(2, $DB->count_records('local_sis_notification_send'));
+        $this->assertEquals(2, $DB->count_records('local_sisnotification_send'));
     }
 
     /**
@@ -135,14 +135,14 @@ final class engine_test extends \advanced_testcase {
         global $DB;
         [, , , $now] = $this->fixture();
         dispatch_service::scan($now);
-        $send = $DB->get_record('local_sis_notification_send', []);
+        $send = $DB->get_record('local_sisnotification_send', []);
         $DB->update_record(
-            'local_sis_notification_send',
+            'local_sisnotification_send',
             (object)['id' => $send->id, 'status' => 'processing', 'leaseuntil' => $now - 1]
         );
         $sink = $this->redirectMessages();
         dispatch_service::process($send->id, $now);
-        $this->assertEquals('uncertain', $DB->get_field('local_sis_notification_send', 'status', ['id' => $send->id]));
+        $this->assertEquals('uncertain', $DB->get_field('local_sisnotification_send', 'status', ['id' => $send->id]));
         $this->assertCount(0, $sink->get_messages());
     }
 
@@ -152,17 +152,17 @@ final class engine_test extends \advanced_testcase {
     public function test_repeat_limit_and_late_cron(): void {
         global $DB;
         [, , $rule, $now] = $this->fixture();
-        $DB->update_record('local_sis_notification_rule', (object)['id' => $rule->id, 'repeatdays' => 2, 'maxsends' => 2]);
+        $DB->update_record('local_sisnotification_rule', (object)['id' => $rule->id, 'repeatdays' => 2, 'maxsends' => 2]);
         $sink = $this->redirectMessages();
         dispatch_service::scan($now);
-        dispatch_service::process($DB->get_field('local_sis_notification_send', 'id', []), $now);
+        dispatch_service::process($DB->get_field('local_sisnotification_send', 'id', []), $now);
         dispatch_service::scan($now + 20 * DAYSECS);
-        $sends = $DB->get_records('local_sis_notification_send', [], 'id');
+        $sends = $DB->get_records('local_sisnotification_send', [], 'id');
         $this->assertCount(2, $sends);
         dispatch_service::process(end($sends)->id, $now + 20 * DAYSECS);
         dispatch_service::scan($now + 40 * DAYSECS);
         $this->assertCount(2, $sink->get_messages());
-        $this->assertEquals(2, $DB->count_records('local_sis_notification_send'));
+        $this->assertEquals(2, $DB->count_records('local_sisnotification_send'));
     }
 
     /**
@@ -171,18 +171,18 @@ final class engine_test extends \advanced_testcase {
     public function test_course_completion_rechecked_before_send(): void {
         global $CFG, $DB;
         [$course, $user, $rule, $now] = $this->fixture();
-        $DB->set_field('local_sis_notification_rule', 'conditiontype', 'course_incomplete', ['id' => $rule->id]);
+        $DB->set_field('local_sisnotification_rule', 'conditiontype', 'course_incomplete', ['id' => $rule->id]);
         require_once($CFG->dirroot . '/completion/criteria/completion_criteria.php');
         $DB->insert_record('course_completion_criteria', (object)['course' => $course->id,
             'criteriatype' => COMPLETION_CRITERIA_TYPE_SELF]);
         dispatch_service::scan($now);
-        $send = $DB->get_record('local_sis_notification_send', ['ruleid' => $rule->id], '*', MUST_EXIST);
+        $send = $DB->get_record('local_sisnotification_send', ['ruleid' => $rule->id], '*', MUST_EXIST);
         $completion = new \completion_completion(['course' => $course->id, 'userid' => $user->id]);
         $completion->mark_complete($now);
         $sink = $this->redirectMessages();
         dispatch_service::process($send->id, $now);
         $this->assertCount(0, $sink->get_messages());
-        $this->assertEquals('completed', $DB->get_field('local_sis_notification_send', 'reason', ['id' => $send->id]));
+        $this->assertEquals('completed', $DB->get_field('local_sisnotification_send', 'reason', ['id' => $send->id]));
     }
 
     /**
@@ -193,23 +193,23 @@ final class engine_test extends \advanced_testcase {
         [$course, $user, $rule, $now] = $this->fixture();
         $activity = $this->getDataGenerator()->create_module('page', ['course' => $course->id,
             'completion' => COMPLETION_TRACKING_MANUAL, 'visible' => 0]);
-        $DB->update_record('local_sis_notification_rule', (object)['id' => $rule->id,
+        $DB->update_record('local_sisnotification_rule', (object)['id' => $rule->id,
             'conditiontype' => 'activity_incomplete', 'cmid' => $activity->cmid]);
         dispatch_service::scan($now);
-        $this->assertEquals(0, $DB->count_records('local_sis_notification_send'));
+        $this->assertEquals(0, $DB->count_records('local_sisnotification_send'));
         set_coursemodule_visible($activity->cmid, 1);
         rebuild_course_cache($course->id, true);
         dispatch_service::scan($now + DAYSECS);
-        $this->assertEquals(0, $DB->count_records('local_sis_notification_send'));
+        $this->assertEquals(0, $DB->count_records('local_sisnotification_send'));
         dispatch_service::scan($now + 8 * DAYSECS);
-        $send = $DB->get_record('local_sis_notification_send', ['ruleid' => $rule->id], '*', MUST_EXIST);
+        $send = $DB->get_record('local_sisnotification_send', ['ruleid' => $rule->id], '*', MUST_EXIST);
         $cm = get_coursemodule_from_id('page', $activity->cmid);
         $completion = new \completion_info($course);
         $completion->update_state($cm, COMPLETION_COMPLETE, $user->id);
         $sink = $this->redirectMessages();
         dispatch_service::process($send->id, $now + 8 * DAYSECS);
         $this->assertCount(0, $sink->get_messages());
-        $this->assertEquals('completed', $DB->get_field('local_sis_notification_send', 'reason', ['id' => $send->id]));
+        $this->assertEquals('completed', $DB->get_field('local_sisnotification_send', 'reason', ['id' => $send->id]));
     }
 
     /**
@@ -219,7 +219,7 @@ final class engine_test extends \advanced_testcase {
         global $DB;
         [$course, $user, $rule, $now] = $this->fixture();
         dispatch_service::scan($now);
-        $original = $DB->get_record('local_sis_notification_state', ['ruleid' => $rule->id]);
+        $original = $DB->get_record('local_sisnotification_state', ['ruleid' => $rule->id]);
         $instance = enrol_get_plugin('self')->add_instance($course);
         enrol_get_plugin('self')->enrol_user(
             $DB->get_record('enrol', ['id' => $instance]),
@@ -230,9 +230,9 @@ final class engine_test extends \advanced_testcase {
         $DB->set_field('user_enrolments', 'timeend', $now, ['userid' => $user->id, 'enrolid' =>
             $DB->get_field('enrol', 'id', ['courseid' => $course->id, 'enrol' => 'manual'], IGNORE_MULTIPLE)]);
         dispatch_service::scan($now);
-        $state = $DB->get_record('local_sis_notification_state', ['id' => $original->id]);
+        $state = $DB->get_record('local_sisnotification_state', ['id' => $original->id]);
         $this->assertEquals($original->baseat, $state->baseat);
-        $this->assertEquals(1, $DB->count_records('local_sis_notification_send'));
+        $this->assertEquals(1, $DB->count_records('local_sisnotification_send'));
     }
 
     /**
@@ -242,7 +242,7 @@ final class engine_test extends \advanced_testcase {
         [$course, $user, $rule] = $this->fixture();
         $user->firstname = '<img src=x onerror=alert(1)>';
         $rule->body = '<script>alert(1)</script><p>{firstname}</p>';
-        $rendered = \local_sis_notification\local\message_renderer::render($rule, $user, $course);
+        $rendered = \local_sisnotification\local\message_renderer::render($rule, $user, $course);
         $this->assertStringNotContainsString('<script', $rendered->html);
         $this->assertStringNotContainsString('<img', $rendered->html);
         $this->assertStringNotContainsString('<img', $rendered->subject);
@@ -256,8 +256,8 @@ final class engine_test extends \advanced_testcase {
         [, , , $now] = $this->fixture();
         $sink = $this->redirectMessages();
         dispatch_service::scan($now);
-        $this->runAdhocTasks('local_sis_notification\\task\\send_notifications');
+        $this->runAdhocTasks('local_sisnotification\\task\\send_notifications');
         $this->assertCount(1, $sink->get_messages());
-        $this->assertEquals(1, $DB->count_records('local_sis_notification_send', ['status' => 'accepted']));
+        $this->assertEquals(1, $DB->count_records('local_sisnotification_send', ['status' => 'accepted']));
     }
 }

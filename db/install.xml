@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8" ?>
-<XMLDB PATH="local/sis_notification/db" VERSION="20261016" COMMENT="Course notification rules and delivery state">
+<XMLDB PATH="local/sisnotification/db" VERSION="20261016" COMMENT="Course notification rules and delivery state">
   <TABLES>
-    <TABLE NAME="local_sis_notification_rule" COMMENT="local sis notif rule">
+    <TABLE NAME="local_sisnotification_rule" COMMENT="local sis notif rule">
       <FIELDS>
         <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
         <FIELD NAME="courseid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" DEFAULT="0"/>
@@ -30,7 +30,7 @@
         <INDEX NAME="course-enabled" UNIQUE="false" FIELDS="courseid, enabled"/>
       </INDEXES>
     </TABLE>
-    <TABLE NAME="local_sis_notification_state" COMMENT="local sis notif state">
+    <TABLE NAME="local_sisnotification_state" COMMENT="local sis notif state">
       <FIELDS>
         <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
         <FIELD NAME="ruleid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" DEFAULT="0"/>
@@ -50,7 +50,7 @@
       </FIELDS>
       <KEYS>
         <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
-        <KEY NAME="ruleid" TYPE="foreign" FIELDS="ruleid" REFTABLE="local_sis_notification_rule" REFFIELDS="id"/>
+        <KEY NAME="ruleid" TYPE="foreign" FIELDS="ruleid" REFTABLE="local_sisnotification_rule" REFFIELDS="id"/>
         <KEY NAME="userid" TYPE="foreign" FIELDS="userid" REFTABLE="user" REFFIELDS="id"/>
       </KEYS>
       <INDEXES>
@@ -58,7 +58,7 @@
         <INDEX NAME="due" UNIQUE="false" FIELDS="ruleid, nextdue"/>
       </INDEXES>
     </TABLE>
-    <TABLE NAME="local_sis_notification_send" COMMENT="local sis notif send">
+    <TABLE NAME="local_sisnotification_send" COMMENT="local sis notif send">
       <FIELDS>
         <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
         <FIELD NAME="ruleid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" DEFAULT="0"/>
@@ -77,7 +77,7 @@
       </FIELDS>
       <KEYS>
         <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
-        <KEY NAME="ruleid" TYPE="foreign" FIELDS="ruleid" REFTABLE="local_sis_notification_rule" REFFIELDS="id"/>
+        <KEY NAME="ruleid" TYPE="foreign" FIELDS="ruleid" REFTABLE="local_sisnotification_rule" REFFIELDS="id"/>
         <KEY NAME="userid" TYPE="foreign" FIELDS="userid" REFTABLE="user" REFFIELDS="id"/>
       </KEYS>
       <INDEXES>

@@ -17,7 +17,7 @@
 /**
  * Library functions.
  *
- * @package    local_sis_notification
+ * @package    local_sisnotification
  * @copyright  2026 Thiago Serrao
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -29,22 +29,22 @@
  * @param stdClass $course
  * @param context $context Course context.
  */
-function local_sis_notification_extend_navigation_course($navigation, $course, $context) {
+function local_sisnotification_extend_navigation_course($navigation, $course, $context) {
     if ($course->id == SITEID) {
         return;
     }
-    $canmanage = \local_sis_notification\local\course_access::can_manage($course, $context);
-    $canviewhistory = has_capability('local/sis_notification:viewhistory', $context);
+    $canmanage = \local_sisnotification\local\course_access::can_manage($course, $context);
+    $canviewhistory = has_capability('local/sisnotification:viewhistory', $context);
     if (!$canmanage && !$canviewhistory) {
         return;
     }
     $page = $canmanage ? 'index.php' : 'history.php';
     $navigation->add(
-        get_string('navigationlabel', 'local_sis_notification'),
-        new moodle_url('/local/sis_notification/' . $page, ['courseid' => $course->id]),
+        get_string('navigationlabel', 'local_sisnotification'),
+        new moodle_url('/local/sisnotification/' . $page, ['courseid' => $course->id]),
         navigation_node::TYPE_SETTING,
         null,
-        'local_sis_notification',
+        'local_sisnotification',
         new pix_icon('i/email', '')
     );
 }

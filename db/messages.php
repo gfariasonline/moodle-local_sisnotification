@@ -17,7 +17,7 @@
 /**
  * Notification provider.
  *
- * @package    local_sis_notification
+ * @package    local_sisnotification
  * @copyright  2026 Thiago Serrao
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */

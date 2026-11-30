@@ -14,10 +14,10 @@
 // You should have received a copy of the GNU General Public License
 // along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
-namespace local_sis_notification;
+namespace local_sisnotification;
 
-use local_sis_notification\local\preview_service;
-use local_sis_notification\local\rule_service;
+use local_sisnotification\local\preview_service;
+use local_sisnotification\local\rule_service;
 
 defined('MOODLE_INTERNAL') || die();
 
@@ -27,12 +27,12 @@ require_once(__DIR__ . '/fixtures/rule_test_helper.php');
 /**
  * Tests for the preview of a rule.
  *
- * @package    local_sis_notification
+ * @package    local_sisnotification
  * @category   test
  * @copyright  2026 Thiago Serrao
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  *
- * @covers \local_sis_notification\local\preview_service
+ * @covers \local_sisnotification\local\preview_service
  */
 final class rule_preview_test extends \advanced_testcase {
     use rule_test_helper;
@@ -75,7 +75,7 @@ final class rule_preview_test extends \advanced_testcase {
         $this->assertEquals(4, $summary->examined);
         $this->assertFalse($summary->truncated);
         $this->assertGreaterThan(0, $summary->computedat);
-        $this->assertEquals(0, $DB->count_records('local_sis_notification_send'));
+        $this->assertEquals(0, $DB->count_records('local_sisnotification_send'));
     }
 
     public function test_eligibility_summary_is_bounded(): void {

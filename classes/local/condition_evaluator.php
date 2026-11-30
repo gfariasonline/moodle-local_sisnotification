@@ -17,12 +17,12 @@
 /**
  * Evaluate course notification conditions without changing completion.
  *
- * @package    local_sis_notification
+ * @package    local_sisnotification
  * @copyright  2026 Thiago Serrao
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-namespace local_sis_notification\local;
+namespace local_sisnotification\local;
 
 /**
  * Pure timing decisions combined with Moodle completion and availability APIs.

@@ -17,14 +17,14 @@
 /**
  * Finish the cleanup of a user whose rules were locked when the event happened.
  *
- * @package    local_sis_notification
+ * @package    local_sisnotification
  * @copyright  2026 Thiago Serrao
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-namespace local_sis_notification\task;
+namespace local_sisnotification\task;
 
-use local_sis_notification\observer;
+use local_sisnotification\observer;
 
 /**
  * Finishes lifecycle cleanups that were postponed because a rule was locked.
@@ -38,7 +38,7 @@ final class lifecycle_cleanup extends \core\task\adhoc_task {
      * @return string Task name.
      */
     public function get_name(): string {
-        return get_string('tasklifecycle', 'local_sis_notification');
+        return get_string('tasklifecycle', 'local_sisnotification');
     }
 
     /**

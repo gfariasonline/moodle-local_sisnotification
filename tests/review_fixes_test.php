@@ -17,18 +17,18 @@
 /**
  * Tests for the behaviour fixed after the code review.
  *
- * @package    local_sis_notification
+ * @package    local_sisnotification
  * @copyright  2026 Thiago Serrao
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-namespace local_sis_notification;
+namespace local_sisnotification;
 
-use local_sis_notification\local\condition_evaluator;
-use local_sis_notification\local\delivery_worker;
-use local_sis_notification\local\dispatch_service;
-use local_sis_notification\local\message_renderer;
-use local_sis_notification\privacy\provider;
+use local_sisnotification\local\condition_evaluator;
+use local_sisnotification\local\delivery_worker;
+use local_sisnotification\local\dispatch_service;
+use local_sisnotification\local\message_renderer;
+use local_sisnotification\privacy\provider;
 
 #[\PHPUnit\Framework\Attributes\CoversNothing]
 /**
@@ -61,7 +61,7 @@ final class review_fixes_test extends \advanced_testcase {
             'maxsends' => 1, 'enabled' => 1, 'activatedat' => $now - 20 * DAYSECS, 'revision' => 1, 'createdby' => 2,
             'timecreated' => $now, 'timemodified' => $now, 'scanuserid' => 0,
         ]);
-        $rule->id = $DB->insert_record('local_sis_notification_rule', $rule);
+        $rule->id = $DB->insert_record('local_sisnotification_rule', $rule);
         return $rule;
     }
 
@@ -77,7 +77,7 @@ final class review_fixes_test extends \advanced_testcase {
      */
     private function send(int $ruleid, int $userid, string $status, int $seq = 1, int $modified = 0): int {
         global $DB;
-        return $DB->insert_record('local_sis_notification_send', (object) [
+        return $DB->insert_record('local_sisnotification_send', (object) [
             'ruleid' => $ruleid, 'userid' => $userid, 'cycle' => 1, 'seq' => $seq, 'ruleversion' => 1, 'dueat' => 0,
             'status' => $status, 'leaseuntil' => 0, 'attempts' => 0, 'reason' => '', 'messageid' => 0,
             'timecreated' => $modified ?: time(), 'timemodified' => $modified ?: time(),
@@ -116,15 +116,15 @@ final class review_fixes_test extends \advanced_testcase {
         $this->send($rule->id, $other->id, 'accepted');
         $context = \context_course::instance($course->id);
 
-        $userlist = new \core_privacy\local\request\approved_userlist($context, 'local_sis_notification', [$student->id]);
+        $userlist = new \core_privacy\local\request\approved_userlist($context, 'local_sisnotification', [$student->id]);
         provider::delete_data_for_users($userlist);
-        $this->assertEquals(1, $DB->get_field('local_sis_notification_rule', 'enabled', ['id' => $rule->id]));
-        $this->assertFalse($DB->record_exists('local_sis_notification_send', ['ruleid' => $rule->id, 'userid' => $student->id]));
-        $this->assertTrue($DB->record_exists('local_sis_notification_send', ['ruleid' => $rule->id, 'userid' => $other->id]));
+        $this->assertEquals(1, $DB->get_field('local_sisnotification_rule', 'enabled', ['id' => $rule->id]));
+        $this->assertFalse($DB->record_exists('local_sisnotification_send', ['ruleid' => $rule->id, 'userid' => $student->id]));
+        $this->assertTrue($DB->record_exists('local_sisnotification_send', ['ruleid' => $rule->id, 'userid' => $other->id]));
 
         provider::delete_data_for_all_users_in_context($context);
-        $this->assertEquals(0, $DB->get_field('local_sis_notification_rule', 'enabled', ['id' => $rule->id]));
-        $this->assertEquals(0, $DB->count_records('local_sis_notification_send'));
+        $this->assertEquals(0, $DB->get_field('local_sisnotification_rule', 'enabled', ['id' => $rule->id]));
+        $this->assertEquals(0, $DB->count_records('local_sisnotification_send'));
     }
 
     /**
@@ -139,7 +139,7 @@ final class review_fixes_test extends \advanced_testcase {
         $sendid = $this->send($rule->id, $user->id, 'processing');
         $state = (object) ['id' => 0];
         $message = new \core\message\message();
-        $message->component = 'local_sis_notification';
+        $message->component = 'local_sisnotification';
         $message->name = 'course_notification';
         $message->notification = 1;
         $message->userfrom = \core_user::get_noreply_user();
@@ -152,19 +152,19 @@ final class review_fixes_test extends \advanced_testcase {
         $now = time();
 
         foreach ([1, 2] as $attempts) {
-            $DB->set_field('local_sis_notification_send', 'attempts', $attempts, ['id' => $sendid]);
-            $send = $DB->get_record('local_sis_notification_send', ['id' => $sendid]);
+            $DB->set_field('local_sisnotification_send', 'attempts', $attempts, ['id' => $sendid]);
+            $send = $DB->get_record('local_sisnotification_send', ['id' => $sendid]);
             $deliver->invoke(null, $message, $send, $state, $rule, $now);
-            $send = $DB->get_record('local_sis_notification_send', ['id' => $sendid]);
+            $send = $DB->get_record('local_sisnotification_send', ['id' => $sendid]);
             $this->assertEquals('pending', $send->status);
             $this->assertEquals('api_exception', $send->reason);
             $this->assertEquals($now + 300 * $attempts, $send->dueat);
         }
 
-        $DB->set_field('local_sis_notification_send', 'attempts', 3, ['id' => $sendid]);
-        $send = $DB->get_record('local_sis_notification_send', ['id' => $sendid]);
+        $DB->set_field('local_sisnotification_send', 'attempts', 3, ['id' => $sendid]);
+        $send = $DB->get_record('local_sisnotification_send', ['id' => $sendid]);
         $deliver->invoke(null, $message, $send, $state, $rule, $now);
-        $this->assertEquals('uncertain', $DB->get_field('local_sis_notification_send', 'status', ['id' => $sendid]));
+        $this->assertEquals('uncertain', $DB->get_field('local_sisnotification_send', 'status', ['id' => $sendid]));
         $this->expectOutputRegex('/SIS Notification/');
     }
 
@@ -187,7 +187,7 @@ final class review_fixes_test extends \advanced_testcase {
         $this->assertTrue($result->temporary);
 
         dispatch_service::scan(time());
-        $this->assertEquals('active', $DB->get_field('local_sis_notification_state', 'status', ['ruleid' => $rule->id]));
+        $this->assertEquals('active', $DB->get_field('local_sisnotification_state', 'status', ['ruleid' => $rule->id]));
     }
 
     /**
@@ -211,13 +211,13 @@ final class review_fixes_test extends \advanced_testcase {
             course_delete_module($page->cmid);
         }
 
-        $stored = $DB->get_record('local_sis_notification_rule', ['id' => $rule->id]);
+        $stored = $DB->get_record('local_sisnotification_rule', ['id' => $rule->id]);
         $this->assertEquals(0, $stored->enabled);
         $this->assertEquals(2, $stored->revision);
         $this->assertEquals(0, $stored->activatedat);
-        $this->assertEquals('suppressed', $DB->get_field('local_sis_notification_send', 'status', ['id' => $pending]));
-        $this->assertEquals('activity_deleted', $DB->get_field('local_sis_notification_send', 'reason', ['id' => $pending]));
-        $this->assertEquals('accepted', $DB->get_field('local_sis_notification_send', 'status', ['id' => $accepted]));
+        $this->assertEquals('suppressed', $DB->get_field('local_sisnotification_send', 'status', ['id' => $pending]));
+        $this->assertEquals('activity_deleted', $DB->get_field('local_sisnotification_send', 'reason', ['id' => $pending]));
+        $this->assertEquals('accepted', $DB->get_field('local_sisnotification_send', 'status', ['id' => $accepted]));
     }
 
     /**
@@ -231,7 +231,7 @@ final class review_fixes_test extends \advanced_testcase {
         $CFG->lock_factory = '\core\lock\file_lock_factory';
         // Lifecycle observers would wait for the real timeout otherwise.
         observer::$locktimeout = 1;
-        $lock = \core\lock\lock_config::get_lock_factory('local_sis_notification')->get_lock('rule:' . $ruleid, 5);
+        $lock = \core\lock\lock_config::get_lock_factory('local_sisnotification')->get_lock('rule:' . $ruleid, 5);
         $this->assertNotFalse($lock);
         return $lock;
     }
@@ -245,7 +245,7 @@ final class review_fixes_test extends \advanced_testcase {
         $course = $this->getDataGenerator()->create_course();
         $user = $this->getDataGenerator()->create_user();
         $rule = $this->rule($course->id);
-        $DB->insert_record('local_sis_notification_state', (object) [
+        $DB->insert_record('local_sisnotification_state', (object) [
             'ruleid' => $rule->id, 'userid' => $user->id, 'status' => 'active', 'timecreated' => 1, 'timemodified' => 1,
         ]);
         $event = \core\event\user_enrolment_deleted::create([
@@ -255,13 +255,13 @@ final class review_fixes_test extends \advanced_testcase {
 
         $lock = $this->hold_rule_lock($rule->id);
         observer::enrolment_deleted($event);
-        $this->assertEquals('active', $DB->get_field('local_sis_notification_state', 'status', ['ruleid' => $rule->id]));
+        $this->assertEquals('active', $DB->get_field('local_sisnotification_state', 'status', ['ruleid' => $rule->id]));
         $tasks = \core\task\manager::get_adhoc_tasks(task\lifecycle_cleanup::class);
         $this->assertCount(1, $tasks);
 
         $lock->release();
         reset($tasks)->execute();
-        $this->assertEquals('ended', $DB->get_field('local_sis_notification_state', 'status', ['ruleid' => $rule->id]));
+        $this->assertEquals('ended', $DB->get_field('local_sisnotification_state', 'status', ['ruleid' => $rule->id]));
     }
 
     /**
@@ -275,7 +275,7 @@ final class review_fixes_test extends \advanced_testcase {
         $other = $this->getDataGenerator()->create_user();
         $rule = $this->rule($course->id, ['createdby' => $user->id]);
         foreach ([$user, $other] as $account) {
-            $DB->insert_record('local_sis_notification_state', (object) [
+            $DB->insert_record('local_sisnotification_state', (object) [
                 'ruleid' => $rule->id, 'userid' => $account->id, 'status' => 'active', 'timecreated' => 1, 'timemodified' => 1,
             ]);
             $this->send($rule->id, $account->id, 'accepted');
@@ -288,17 +288,17 @@ final class review_fixes_test extends \advanced_testcase {
 
         $lock = $this->hold_rule_lock($rule->id);
         observer::user_deleted($event);
-        $this->assertTrue($DB->record_exists('local_sis_notification_state', ['userid' => $user->id]));
+        $this->assertTrue($DB->record_exists('local_sisnotification_state', ['userid' => $user->id]));
         $tasks = \core\task\manager::get_adhoc_tasks(task\lifecycle_cleanup::class);
         $this->assertCount(1, $tasks);
 
         $lock->release();
         reset($tasks)->execute();
-        $this->assertFalse($DB->record_exists('local_sis_notification_state', ['userid' => $user->id]));
-        $this->assertFalse($DB->record_exists('local_sis_notification_send', ['userid' => $user->id]));
-        $this->assertEquals(0, $DB->get_field('local_sis_notification_rule', 'createdby', ['id' => $rule->id]));
-        $this->assertTrue($DB->record_exists('local_sis_notification_state', ['userid' => $other->id]));
-        $this->assertTrue($DB->record_exists('local_sis_notification_send', ['userid' => $other->id]));
+        $this->assertFalse($DB->record_exists('local_sisnotification_state', ['userid' => $user->id]));
+        $this->assertFalse($DB->record_exists('local_sisnotification_send', ['userid' => $user->id]));
+        $this->assertEquals(0, $DB->get_field('local_sisnotification_rule', 'createdby', ['id' => $rule->id]));
+        $this->assertTrue($DB->record_exists('local_sisnotification_state', ['userid' => $other->id]));
+        $this->assertTrue($DB->record_exists('local_sisnotification_send', ['userid' => $other->id]));
     }
 
     /**
@@ -316,8 +316,8 @@ final class review_fixes_test extends \advanced_testcase {
         dispatch_service::process($sendid, time());
         $lock->release();
 
-        $this->assertEquals('pending', $DB->get_field('local_sis_notification_send', 'status', ['id' => $sendid]));
-        $this->assertEquals(0, $DB->get_field('local_sis_notification_send', 'attempts', ['id' => $sendid]));
+        $this->assertEquals('pending', $DB->get_field('local_sisnotification_send', 'status', ['id' => $sendid]));
+        $this->assertEquals(0, $DB->get_field('local_sisnotification_send', 'attempts', ['id' => $sendid]));
     }
 
     /**
@@ -326,7 +326,7 @@ final class review_fixes_test extends \advanced_testcase {
     public function test_cleanup_removes_only_terminal_history(): void {
         global $DB;
         $this->resetAfterTest();
-        set_config('retentiondays', 30, 'local_sis_notification');
+        set_config('retentiondays', 30, 'local_sisnotification');
         $course = $this->getDataGenerator()->create_course();
         $user = $this->getDataGenerator()->create_user();
         $rule = $this->rule($course->id);
@@ -341,11 +341,11 @@ final class review_fixes_test extends \advanced_testcase {
         (new task\cleanup_history())->execute();
 
         foreach (['accepted', 'suppressed'] as $status) {
-            $this->assertFalse($DB->record_exists('local_sis_notification_send', ['id' => $ids[$status]]), $status);
+            $this->assertFalse($DB->record_exists('local_sisnotification_send', ['id' => $ids[$status]]), $status);
         }
         foreach (['uncertain', 'pending', 'processing'] as $status) {
-            $this->assertTrue($DB->record_exists('local_sis_notification_send', ['id' => $ids[$status]]), $status);
+            $this->assertTrue($DB->record_exists('local_sisnotification_send', ['id' => $ids[$status]]), $status);
         }
-        $this->assertTrue($DB->record_exists('local_sis_notification_send', ['id' => $recent]));
+        $this->assertTrue($DB->record_exists('local_sisnotification_send', ['id' => $recent]));
     }
 }

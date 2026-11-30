@@ -17,12 +17,12 @@
 /**
  * Discover due course notifications.
  *
- * @package    local_sis_notification
+ * @package    local_sisnotification
  * @copyright  2026 Thiago Serrao
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-namespace local_sis_notification\task;
+namespace local_sisnotification\task;
 
 /**
  * Bounded scheduled discovery.
@@ -33,13 +33,13 @@ final class scan_rules extends \core\task\scheduled_task {
      * @return string Task name.
      */
     public function get_name(): string {
-        return get_string('taskscan', 'local_sis_notification');
+        return get_string('taskscan', 'local_sisnotification');
     }
 
     /**
      * Scan configured rules.
      */
     public function execute(): void {
-        \local_sis_notification\local\dispatch_service::scan();
+        \local_sisnotification\local\dispatch_service::scan();
     }
 }

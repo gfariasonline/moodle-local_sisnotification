@@ -17,7 +17,7 @@
 /**
  * Course capabilities.
  *
- * @package    local_sis_notification
+ * @package    local_sisnotification
  * @copyright  2026 Thiago Serrao
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -25,17 +25,17 @@
 defined('MOODLE_INTERNAL') || die();
 
 $capabilities = [
-    'local/sis_notification:manage' => [
+    'local/sisnotification:manage' => [
         'riskbitmask' => RISK_SPAM | RISK_PERSONAL,
         'captype' => 'write', 'contextlevel' => CONTEXT_COURSE,
         'archetypes' => ['editingteacher' => CAP_ALLOW, 'manager' => CAP_ALLOW],
     ],
-    'local/sis_notification:viewhistory' => [
+    'local/sisnotification:viewhistory' => [
         'riskbitmask' => RISK_PERSONAL,
         'captype' => 'read', 'contextlevel' => CONTEXT_COURSE,
         'archetypes' => ['editingteacher' => CAP_ALLOW, 'manager' => CAP_ALLOW],
     ],
-    'local/sis_notification:receive' => [
+    'local/sisnotification:receive' => [
         'captype' => 'read', 'contextlevel' => CONTEXT_COURSE,
         'archetypes' => ['student' => CAP_ALLOW],
     ],

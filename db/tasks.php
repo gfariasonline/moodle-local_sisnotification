@@ -17,7 +17,7 @@
 /**
  * Scheduled notification tasks.
  *
- * @package    local_sis_notification
+ * @package    local_sisnotification
  * @copyright  2026 Thiago Serrao
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -25,8 +25,8 @@
 defined('MOODLE_INTERNAL') || die();
 
 $tasks = [
-    ['classname' => '\local_sis_notification\task\scan_rules', 'blocking' => 0,
+    ['classname' => '\local_sisnotification\task\scan_rules', 'blocking' => 0,
         'minute' => '*/5', 'hour' => '*', 'day' => '*', 'month' => '*', 'dayofweek' => '*'],
-    ['classname' => '\local_sis_notification\task\cleanup_history', 'blocking' => 0,
+    ['classname' => '\local_sisnotification\task\cleanup_history', 'blocking' => 0,
         'minute' => 'R', 'hour' => '3', 'day' => '*', 'month' => '*', 'dayofweek' => '*'],
 ];

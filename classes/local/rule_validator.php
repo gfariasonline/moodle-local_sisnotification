@@ -14,14 +14,14 @@
 // You should have received a copy of the GNU General Public License
 // along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
-namespace local_sis_notification\local;
+namespace local_sisnotification\local;
 
 use stdClass;
 
 /**
  * Validates and normalises the data of a notification rule.
  *
- * @package    local_sis_notification
+ * @package    local_sisnotification
  * @copyright  2026 Thiago Serrao
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -138,10 +138,10 @@ final class rule_validator {
             return get_string('required');
         }
         if (\core_text::strlen($value) > rule_service::TEXT_MAXLENGTH) {
-            return get_string('error_maxlength', 'local_sis_notification', rule_service::TEXT_MAXLENGTH);
+            return get_string('error_maxlength', 'local_sisnotification', rule_service::TEXT_MAXLENGTH);
         }
         if ($singleline && preg_match('/[\x00-\x1F\x7F]/', $value)) {
-            return get_string('error_subjectcontrol', 'local_sis_notification');
+            return get_string('error_subjectcontrol', 'local_sisnotification');
         }
         return null;
     }
@@ -158,7 +158,7 @@ final class rule_validator {
         if (self::in_range($value, $min, $max)) {
             return null;
         }
-        return get_string('error_range', 'local_sis_notification', (object) ['min' => $min, 'max' => $max]);
+        return get_string('error_range', 'local_sisnotification', (object) ['min' => $min, 'max' => $max]);
     }
 
     /**
@@ -171,7 +171,7 @@ final class rule_validator {
         if (self::in_range($value, 0, rule_service::DAYS_MAX)) {
             return null;
         }
-        return get_string('error_repeatdays', 'local_sis_notification', rule_service::DAYS_MAX);
+        return get_string('error_repeatdays', 'local_sisnotification', rule_service::DAYS_MAX);
     }
 
     /**
@@ -195,16 +195,16 @@ final class rule_validator {
     private static function condition_error(stdClass $course, stdClass $new): ?string {
         $type = (string) $new->conditiontype;
         if (!in_array($type, rule_service::get_condition_types(), true)) {
-            return get_string('error_conditiontype', 'local_sis_notification');
+            return get_string('error_conditiontype', 'local_sisnotification');
         }
         if ($type !== rule_service::CONDITION_COURSE_INCOMPLETE) {
             return null;
         }
         $completion = new \completion_info($course);
         if (!$completion->is_enabled()) {
-            return get_string('error_completiondisabled', 'local_sis_notification');
+            return get_string('error_completiondisabled', 'local_sisnotification');
         }
-        return $completion->has_criteria() ? null : get_string('error_completioncriteria', 'local_sis_notification');
+        return $completion->has_criteria() ? null : get_string('error_completioncriteria', 'local_sisnotification');
     }
 
     /**
@@ -222,7 +222,7 @@ final class rule_validator {
         if ($cmid <= 0) {
             return get_string('required');
         }
-        return course_access::is_usable_activity($course, $cmid) ? null : get_string('error_cmid', 'local_sis_notification');
+        return course_access::is_usable_activity($course, $cmid) ? null : get_string('error_cmid', 'local_sisnotification');
     }
 
     /**
@@ -241,7 +241,7 @@ final class rule_validator {
         foreach (['subject', 'body'] as $field) {
             $unknown = isset($errors[$field]) ? [] : self::find_unknown_variables((string) $new->$field, $allowed);
             if ($unknown) {
-                $found[$field] = get_string('error_variables', 'local_sis_notification', (object) [
+                $found[$field] = get_string('error_variables', 'local_sisnotification', (object) [
                     'unknown' => implode(', ', $unknown),
                     'allowed' => rule_service::format_variables($allowed),
                 ]);
@@ -264,9 +264,9 @@ final class rule_validator {
             return [];
         }
         if ($old->enabled) {
-            return array_fill_keys($changed, get_string('error_cycleactive', 'local_sis_notification'));
+            return array_fill_keys($changed, get_string('error_cycleactive', 'local_sisnotification'));
         }
-        return empty($data->resetcycle) ? ['resetcycle' => get_string('error_cyclereset', 'local_sis_notification')] : [];
+        return empty($data->resetcycle) ? ['resetcycle' => get_string('error_cyclereset', 'local_sisnotification')] : [];
     }
 
     /**

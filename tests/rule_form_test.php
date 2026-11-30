@@ -17,15 +17,15 @@
 /**
  * Regression tests for editing active notification rules.
  *
- * @package    local_sis_notification
+ * @package    local_sisnotification
  * @copyright  2026 Thiago Serrao
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-namespace local_sis_notification;
+namespace local_sisnotification;
 
-use local_sis_notification\form\rule_form;
-use local_sis_notification\local\rule_service;
+use local_sisnotification\form\rule_form;
+use local_sisnotification\local\rule_service;
 
 #[\PHPUnit\Framework\Attributes\CoversNothing]
 /**

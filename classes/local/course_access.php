@@ -14,14 +14,14 @@
 // You should have received a copy of the GNU General Public License
 // along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
-namespace local_sis_notification\local;
+namespace local_sisnotification\local;
 
 use stdClass;
 
 /**
  * What the current user can see in a course: activities that can drive a rule, group restrictions and the delivery history.
  *
- * @package    local_sis_notification
+ * @package    local_sisnotification
  * @copyright  2026 Thiago Serrao
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -37,7 +37,7 @@ final class course_access {
      * @return bool
      */
     public static function can_manage(stdClass $course, \context $context): bool {
-        if (!has_capability('local/sis_notification:manage', $context)) {
+        if (!has_capability('local/sisnotification:manage', $context)) {
             return false;
         }
         return groups_get_course_groupmode($course) != SEPARATEGROUPS
@@ -52,13 +52,13 @@ final class course_access {
      * @throws \required_capability_exception
      */
     public static function require_manage(stdClass $course, \context $context): void {
-        require_capability('local/sis_notification:manage', $context);
+        require_capability('local/sisnotification:manage', $context);
         if (!self::can_manage($course, $context)) {
             throw new \required_capability_exception(
                 $context,
                 'moodle/site:accessallgroups',
                 'error_manageallgroups',
-                'local_sis_notification'
+                'local_sisnotification'
             );
         }
     }
@@ -227,8 +227,8 @@ final class course_access {
             $params += $groupparams;
         }
 
-        $from = "FROM {local_sis_notification_send} s
-                 JOIN {local_sis_notification_rule} r ON r.id = s.ruleid
+        $from = "FROM {local_sisnotification_send} s
+                 JOIN {local_sisnotification_rule} r ON r.id = s.ruleid
                  JOIN {user} u ON u.id = s.userid
                 WHERE " . implode(' AND ', $where);
         return [$from, $params];

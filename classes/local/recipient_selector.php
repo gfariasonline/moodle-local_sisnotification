@@ -17,12 +17,12 @@
 /**
  * Select actively enrolled notification recipients.
  *
- * @package    local_sis_notification
+ * @package    local_sisnotification
  * @copyright  2026 Thiago Serrao
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-namespace local_sis_notification\local;
+namespace local_sisnotification\local;
 
 /**
  * Eligibility shared by discovery, previews and the delivery worker.
@@ -80,7 +80,7 @@ final class recipient_selector {
             return $result;
         }
         $context = \context_course::instance($courseid);
-        if (!has_capability('local/sis_notification:receive', $context, $userid, false)) {
+        if (!has_capability('local/sisnotification:receive', $context, $userid, false)) {
             $result->eligible = false;
             $result->reason = 'no_receive_capability';
             $result->temporary = true;

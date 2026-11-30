@@ -17,12 +17,12 @@
 /**
  * Render a limited set of safe notification variables.
  *
- * @package    local_sis_notification
+ * @package    local_sisnotification
  * @copyright  2026 Thiago Serrao
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-namespace local_sis_notification\local;
+namespace local_sisnotification\local;
 
 /**
  * No executable templates or arbitrary profile fields.

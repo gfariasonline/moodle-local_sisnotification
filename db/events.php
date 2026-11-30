@@ -17,7 +17,7 @@
 /**
  * Notification lifecycle observers.
  *
- * @package    local_sis_notification
+ * @package    local_sisnotification
  * @copyright  2026 Thiago Serrao
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -25,9 +25,9 @@
 defined('MOODLE_INTERNAL') || die();
 
 $observers = [
-    ['eventname' => '\core\event\course_reset_ended', 'callback' => '\local_sis_notification\observer::course_reset'],
-    ['eventname' => '\core\event\course_deleted', 'callback' => '\local_sis_notification\observer::course_deleted'],
-    ['eventname' => '\core\event\course_module_deleted', 'callback' => '\local_sis_notification\observer::activity_deleted'],
-    ['eventname' => '\core\event\user_enrolment_deleted', 'callback' => '\local_sis_notification\observer::enrolment_deleted'],
-    ['eventname' => '\core\event\user_deleted', 'callback' => '\local_sis_notification\observer::user_deleted'],
+    ['eventname' => '\core\event\course_reset_ended', 'callback' => '\local_sisnotification\observer::course_reset'],
+    ['eventname' => '\core\event\course_deleted', 'callback' => '\local_sisnotification\observer::course_deleted'],
+    ['eventname' => '\core\event\course_module_deleted', 'callback' => '\local_sisnotification\observer::activity_deleted'],
+    ['eventname' => '\core\event\user_enrolment_deleted', 'callback' => '\local_sisnotification\observer::enrolment_deleted'],
+    ['eventname' => '\core\event\user_deleted', 'callback' => '\local_sisnotification\observer::user_deleted'],
 ];

@@ -14,9 +14,9 @@
 // You should have received a copy of the GNU General Public License
 // along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
-namespace local_sis_notification;
+namespace local_sisnotification;
 
-use local_sis_notification\local\rule_service;
+use local_sisnotification\local\rule_service;
 
 defined('MOODLE_INTERNAL') || die();
 
@@ -26,12 +26,12 @@ require_once(__DIR__ . '/fixtures/rule_test_helper.php');
 /**
  * Tests for enabling, pausing and deleting rules.
  *
- * @package    local_sis_notification
+ * @package    local_sisnotification
  * @category   test
  * @copyright  2026 Thiago Serrao
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  *
- * @covers \local_sis_notification\local\rule_service
+ * @covers \local_sisnotification\local\rule_service
  */
 final class rule_state_test extends \advanced_testcase {
     use rule_test_helper;
@@ -45,19 +45,19 @@ final class rule_state_test extends \advanced_testcase {
         $id = rule_service::save($this->rule_data(), $course->id);
 
         rule_service::set_enabled($id, $course->id, true);
-        $rule = $DB->get_record('local_sis_notification_rule', ['id' => $id]);
+        $rule = $DB->get_record('local_sisnotification_rule', ['id' => $id]);
         $this->assertEquals(1, $rule->enabled);
         $this->assertEquals(1700000000, $rule->activatedat);
 
         $clock->bump(3600);
         rule_service::set_enabled($id, $course->id, false);
-        $rule = $DB->get_record('local_sis_notification_rule', ['id' => $id]);
+        $rule = $DB->get_record('local_sisnotification_rule', ['id' => $id]);
         $this->assertEquals(0, $rule->enabled);
         $this->assertEquals(1700000000, $rule->activatedat);
 
         $clock->bump(3600);
         rule_service::set_enabled($id, $course->id, true);
-        $rule = $DB->get_record('local_sis_notification_rule', ['id' => $id]);
+        $rule = $DB->get_record('local_sisnotification_rule', ['id' => $id]);
         $this->assertEquals(1, $rule->enabled);
         $this->assertEquals(1700000000, $rule->activatedat);
         $this->assertEquals(1, $rule->revision);
@@ -85,7 +85,7 @@ final class rule_state_test extends \advanced_testcase {
         } catch (\invalid_parameter_exception $e) {
             $this->assertStringContainsString('cmid', $e->debuginfo);
         }
-        $this->assertEquals(0, $DB->get_field('local_sis_notification_rule', 'enabled', ['id' => $id]));
+        $this->assertEquals(0, $DB->get_field('local_sisnotification_rule', 'enabled', ['id' => $id]));
     }
 
     public function test_pause_suppresses_only_pending_sends(): void {
@@ -111,16 +111,16 @@ final class rule_state_test extends \advanced_testcase {
 
         rule_service::set_enabled($id, $course->id, false);
 
-        $this->assertEquals('suppressed', $DB->get_field('local_sis_notification_send', 'status', ['id' => $sendids['pending']]));
-        $this->assertEquals('rule_paused', $DB->get_field('local_sis_notification_send', 'reason', ['id' => $sendids['pending']]));
+        $this->assertEquals('suppressed', $DB->get_field('local_sisnotification_send', 'status', ['id' => $sendids['pending']]));
+        $this->assertEquals('rule_paused', $DB->get_field('local_sisnotification_send', 'reason', ['id' => $sendids['pending']]));
         foreach (['accepted', 'processing', 'uncertain', 'suppressed'] as $status) {
-            $send = $DB->get_record('local_sis_notification_send', ['id' => $sendids[$status]]);
+            $send = $DB->get_record('local_sisnotification_send', ['id' => $sendids[$status]]);
             $this->assertEquals($status, $send->status);
             $this->assertSame('', $send->reason);
             $this->assertEquals(100, $send->timemodified);
         }
-        $this->assertEquals('pending', $DB->get_field('local_sis_notification_send', 'status', ['id' => $otherpending]));
-        $this->assertEquals(3, $DB->get_field('local_sis_notification_state', 'sentcount', ['ruleid' => $id]));
+        $this->assertEquals('pending', $DB->get_field('local_sisnotification_send', 'status', ['id' => $otherpending]));
+        $this->assertEquals(3, $DB->get_field('local_sisnotification_state', 'sentcount', ['ruleid' => $id]));
     }
 
     public function test_set_enabled_is_idempotent(): void {
@@ -133,10 +133,10 @@ final class rule_state_test extends \advanced_testcase {
         rule_service::set_enabled($id, $course->id, true);
         $clock->bump(500);
         rule_service::set_enabled($id, $course->id, true);
-        $this->assertEquals(1700000000, $DB->get_field('local_sis_notification_rule', 'activatedat', ['id' => $id]));
+        $this->assertEquals(1700000000, $DB->get_field('local_sisnotification_rule', 'activatedat', ['id' => $id]));
         rule_service::set_enabled($id, $course->id, false);
         rule_service::set_enabled($id, $course->id, false);
-        $this->assertEquals(0, $DB->get_field('local_sis_notification_rule', 'enabled', ['id' => $id]));
+        $this->assertEquals(0, $DB->get_field('local_sisnotification_rule', 'enabled', ['id' => $id]));
     }
 
     public function test_set_enabled_scoped_to_course(): void {
@@ -164,12 +164,12 @@ final class rule_state_test extends \advanced_testcase {
 
         rule_service::delete($id, $course->id);
 
-        $this->assertFalse($DB->record_exists('local_sis_notification_rule', ['id' => $id]));
-        $this->assertEquals(0, $DB->count_records('local_sis_notification_state', ['ruleid' => $id]));
-        $this->assertEquals(0, $DB->count_records('local_sis_notification_send', ['ruleid' => $id]));
-        $this->assertTrue($DB->record_exists('local_sis_notification_rule', ['id' => $keep]));
-        $this->assertEquals(1, $DB->count_records('local_sis_notification_state', ['ruleid' => $keep]));
-        $this->assertEquals(1, $DB->count_records('local_sis_notification_send', ['ruleid' => $keep]));
+        $this->assertFalse($DB->record_exists('local_sisnotification_rule', ['id' => $id]));
+        $this->assertEquals(0, $DB->count_records('local_sisnotification_state', ['ruleid' => $id]));
+        $this->assertEquals(0, $DB->count_records('local_sisnotification_send', ['ruleid' => $id]));
+        $this->assertTrue($DB->record_exists('local_sisnotification_rule', ['id' => $keep]));
+        $this->assertEquals(1, $DB->count_records('local_sisnotification_state', ['ruleid' => $keep]));
+        $this->assertEquals(1, $DB->count_records('local_sisnotification_send', ['ruleid' => $keep]));
     }
 
     public function test_delete_is_scoped_to_course(): void {
@@ -183,7 +183,7 @@ final class rule_state_test extends \advanced_testcase {
             rule_service::delete($id, $other->id);
             $this->fail('Expected an exception');
         } catch (\dml_missing_record_exception $e) {
-            $this->assertTrue($DB->record_exists('local_sis_notification_rule', ['id' => $id]));
+            $this->assertTrue($DB->record_exists('local_sisnotification_rule', ['id' => $id]));
         }
     }
 
@@ -195,7 +195,7 @@ final class rule_state_test extends \advanced_testcase {
         $id = rule_service::save($this->rule_data(), $course->id);
 
         // The default MySQL lock is re-entrant inside one connection, so use a lock type that is not.
-        $factory = new \core\lock\file_lock_factory('local_sis_notification');
+        $factory = new \core\lock\file_lock_factory('local_sisnotification');
         $lock = $factory->get_lock('rule:' . $id, 5);
         $this->assertNotFalse($lock);
         rule_service::$lockfactory = $factory;
@@ -220,12 +220,12 @@ final class rule_state_test extends \advanced_testcase {
             $lock->release();
         }
 
-        $this->assertTrue($DB->record_exists('local_sis_notification_rule', ['id' => $id]));
-        $this->assertEquals(0, $DB->get_field('local_sis_notification_rule', 'enabled', ['id' => $id]));
+        $this->assertTrue($DB->record_exists('local_sisnotification_rule', ['id' => $id]));
+        $this->assertEquals(0, $DB->get_field('local_sisnotification_rule', 'enabled', ['id' => $id]));
 
         // The lock is released after each operation, so a normal call works again.
         rule_service::set_enabled($id, $course->id, true);
         rule_service::delete($id, $course->id);
-        $this->assertFalse($DB->record_exists('local_sis_notification_rule', ['id' => $id]));
+        $this->assertFalse($DB->record_exists('local_sisnotification_rule', ['id' => $id]));
     }
 }

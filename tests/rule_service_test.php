@@ -14,9 +14,9 @@
 // You should have received a copy of the GNU General Public License
 // along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
-namespace local_sis_notification;
+namespace local_sisnotification;
 
-use local_sis_notification\local\rule_service;
+use local_sisnotification\local\rule_service;
 
 defined('MOODLE_INTERNAL') || die();
 
@@ -26,12 +26,12 @@ require_once(__DIR__ . '/fixtures/rule_test_helper.php');
 /**
  * Tests for creating and updating rules with the rule service.
  *
- * @package    local_sis_notification
+ * @package    local_sisnotification
  * @category   test
  * @copyright  2026 Thiago Serrao
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  *
- * @covers \local_sis_notification\local\rule_service
+ * @covers \local_sisnotification\local\rule_service
  */
 final class rule_service_test extends \advanced_testcase {
     use rule_test_helper;
@@ -45,7 +45,7 @@ final class rule_service_test extends \advanced_testcase {
 
         $id = rule_service::save($this->rule_data(['enabled' => 1, 'activatedat' => 99, 'revision' => 9]), $course->id);
 
-        $rule = $DB->get_record('local_sis_notification_rule', ['id' => $id], '*', MUST_EXIST);
+        $rule = $DB->get_record('local_sisnotification_rule', ['id' => $id], '*', MUST_EXIST);
         $this->assertEquals($course->id, $rule->courseid);
         $this->assertEquals(0, $rule->enabled);
         $this->assertEquals(0, $rule->activatedat);
@@ -70,7 +70,7 @@ final class rule_service_test extends \advanced_testcase {
         ]);
         $id = rule_service::save($data, $course->id);
 
-        $rule = $DB->get_record('local_sis_notification_rule', ['id' => $id], '*', MUST_EXIST);
+        $rule = $DB->get_record('local_sisnotification_rule', ['id' => $id], '*', MUST_EXIST);
         $this->assertStringContainsString('Hello {firstname}', $rule->body);
         $this->assertStringNotContainsString('<script', $rule->body);
     }
@@ -87,7 +87,7 @@ final class rule_service_test extends \advanced_testcase {
         } catch (\invalid_parameter_exception $e) {
             $this->assertStringContainsString('days', $e->debuginfo);
         }
-        $this->assertEquals(0, $DB->count_records('local_sis_notification_rule'));
+        $this->assertEquals(0, $DB->count_records('local_sisnotification_rule'));
     }
 
     public function test_save_ignores_protected_fields_on_update(): void {
@@ -106,7 +106,7 @@ final class rule_service_test extends \advanced_testcase {
         $update->createdby = 4242;
         rule_service::save($update, $course->id);
 
-        $rule = $DB->get_record('local_sis_notification_rule', ['id' => $id], '*', MUST_EXIST);
+        $rule = $DB->get_record('local_sisnotification_rule', ['id' => $id], '*', MUST_EXIST);
         $this->assertEquals('Renamed', $rule->name);
         $this->assertEquals(0, $rule->enabled);
         $this->assertEquals(1, $rule->revision);
@@ -133,10 +133,10 @@ final class rule_service_test extends \advanced_testcase {
         $this->setAdminUser();
         $course = $this->create_course();
         $id = rule_service::save($this->rule_data(['repeatdays' => 0, 'maxsends' => 5]), $course->id);
-        $this->assertEquals(1, $DB->get_field('local_sis_notification_rule', 'maxsends', ['id' => $id]));
+        $this->assertEquals(1, $DB->get_field('local_sisnotification_rule', 'maxsends', ['id' => $id]));
 
         $id2 = rule_service::save($this->rule_data(['repeatdays' => 3, 'maxsends' => 5]), $course->id);
-        $rule = $DB->get_record('local_sis_notification_rule', ['id' => $id2]);
+        $rule = $DB->get_record('local_sisnotification_rule', ['id' => $id2]);
         $this->assertEquals(3, $rule->repeatdays);
         $this->assertEquals(5, $rule->maxsends);
     }
@@ -150,7 +150,7 @@ final class rule_service_test extends \advanced_testcase {
             'course' => $course->id, 'completion' => COMPLETION_TRACKING_MANUAL,
         ]);
         $id = rule_service::save($this->rule_data(['cmid' => $page->cmid]), $course->id);
-        $this->assertEquals(0, $DB->get_field('local_sis_notification_rule', 'cmid', ['id' => $id]));
+        $this->assertEquals(0, $DB->get_field('local_sisnotification_rule', 'cmid', ['id' => $id]));
     }
 
     public function test_get_rules_lists_only_course_rules(): void {

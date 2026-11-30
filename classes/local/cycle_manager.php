@@ -17,12 +17,12 @@
 /**
  * Track enrolment continuity and reminder episodes.
  *
- * @package    local_sis_notification
+ * @package    local_sisnotification
  * @copyright  2026 Thiago Serrao
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-namespace local_sis_notification\local;
+namespace local_sisnotification\local;
 
 /**
  * Persistent enrolment and condition episodes, independent of message delivery.
@@ -38,10 +38,10 @@ final class cycle_manager {
     public static function observe(\stdClass $rule, \stdClass $course, int $userid, int $now): void {
         global $DB;
         $eligibility = recipient_selector::get_eligibility($course->id, $userid, $now);
-        $state = $DB->get_record('local_sis_notification_state', ['ruleid' => $rule->id, 'userid' => $userid]);
+        $state = $DB->get_record('local_sisnotification_state', ['ruleid' => $rule->id, 'userid' => $userid]);
         if (!$eligibility->eligible) {
             if ($state && !$eligibility->temporary) {
-                $DB->set_field('local_sis_notification_state', 'status', 'ended', ['id' => $state->id]);
+                $DB->set_field('local_sisnotification_state', 'status', 'ended', ['id' => $state->id]);
             }
             return;
         }
@@ -80,9 +80,9 @@ final class cycle_manager {
             ];
             if ($previous) {
                 $state->id = $previous->id;
-                $DB->update_record('local_sis_notification_state', $state);
+                $DB->update_record('local_sisnotification_state', $state);
             } else {
-                $state->id = $DB->insert_record('local_sis_notification_state', $state);
+                $state->id = $DB->insert_record('local_sisnotification_state', $state);
             }
         }
         $state->enroluntil = $eligibility->until;
@@ -107,7 +107,7 @@ final class cycle_manager {
             if (!$condition->temporary) {
                 $state->status = 'complete';
             }
-            $DB->update_record('local_sis_notification_state', $state);
+            $DB->update_record('local_sisnotification_state', $state);
             return false;
         }
         if (!$state->observedat) {
@@ -116,7 +116,7 @@ final class cycle_manager {
         if (!$state->nextdue || !$state->sentcount) {
             $state->nextdue = $state->baseat + $rule->days * DAYSECS;
         }
-        $DB->update_record('local_sis_notification_state', $state);
+        $DB->update_record('local_sisnotification_state', $state);
         if ($state->status !== 'active' || $state->nextdue > $now || $state->sentcount >= $rule->maxsends) {
             return false;
         }
@@ -132,7 +132,7 @@ final class cycle_manager {
     private static function reserve(\stdClass $rule, \stdClass $state, int $now): void {
         global $DB;
         $key = ['ruleid' => $rule->id, 'userid' => $state->userid, 'cycle' => $state->cycle, 'seq' => $state->sentcount + 1];
-        $existing = $DB->get_record('local_sis_notification_send', $key);
+        $existing = $DB->get_record('local_sisnotification_send', $key);
         if ($existing) {
             if (
                 $existing->status === 'suppressed' && in_array(
@@ -143,12 +143,12 @@ final class cycle_manager {
                     true
                 )
             ) {
-                $DB->update_record('local_sis_notification_send', (object)['id' => $existing->id, 'status' => 'pending',
+                $DB->update_record('local_sisnotification_send', (object)['id' => $existing->id, 'status' => 'pending',
                     'reason' => '', 'dueat' => $now, 'timemodified' => $now]);
             }
             return;
         }
-        $DB->insert_record('local_sis_notification_send', (object)($key + [
+        $DB->insert_record('local_sisnotification_send', (object)($key + [
             'ruleversion' => $rule->revision, 'dueat' => $now, 'status' => 'pending',
             'leaseuntil' => 0, 'attempts' => 0, 'reason' => '', 'messageid' => 0, 'timecreated' => $now, 'timemodified' => $now,
         ]));
@@ -165,7 +165,7 @@ final class cycle_manager {
         if ($rule->conditiontype === 'inactivity' && $condition->lastaccess > $state->lastaccess) {
             if (
                 $state->sentcount || $DB->record_exists(
-                    'local_sis_notification_send',
+                    'local_sisnotification_send',
                     ['ruleid' => $rule->id, 'userid' => $state->userid, 'cycle' => $state->cycle]
                 )
             ) {

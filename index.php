@@ -17,13 +17,13 @@
 /**
  * Notification rules of a course.
  *
- * @package    local_sis_notification
+ * @package    local_sisnotification
  * @copyright  2026 Thiago Serrao
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-use local_sis_notification\local\course_access;
-use local_sis_notification\local\rule_service;
+use local_sisnotification\local\course_access;
+use local_sisnotification\local\rule_service;
 
 require_once(__DIR__ . '/../../config.php');
 
@@ -35,16 +35,16 @@ $course = get_course($courseid);
 require_login($course);
 $context = context_course::instance($course->id);
 $canmanage = course_access::can_manage($course, $context);
-$canviewhistory = has_capability('local/sis_notification:viewhistory', $context);
+$canviewhistory = has_capability('local/sisnotification:viewhistory', $context);
 if (!$canmanage && !$canviewhistory) {
     course_access::require_manage($course, $context);
 }
 
-$pageurl = new moodle_url('/local/sis_notification/index.php', ['courseid' => $course->id]);
+$pageurl = new moodle_url('/local/sisnotification/index.php', ['courseid' => $course->id]);
 $PAGE->set_url($pageurl);
 $PAGE->set_context($context);
 $PAGE->set_pagelayout('incourse');
-$PAGE->set_title(get_string('rules', 'local_sis_notification'));
+$PAGE->set_title(get_string('rules', 'local_sisnotification'));
 $PAGE->set_heading($course->fullname);
 
 // Changes are only accepted as POST requests with a valid session key.
@@ -56,19 +56,19 @@ if (data_submitted() && in_array($action, ['enable', 'pause', 'delete'], true)) 
         $name = format_string($rule->name, true, ['context' => $context]);
         if ($action === 'delete') {
             rule_service::delete($rule->id, $course->id);
-            $message = get_string('ruledeleted', 'local_sis_notification', $name);
+            $message = get_string('ruledeleted', 'local_sisnotification', $name);
         } else if ($action === 'enable') {
             rule_service::set_enabled($rule->id, $course->id, true);
-            $message = get_string('ruleenabledmessage', 'local_sis_notification', $name);
+            $message = get_string('ruleenabledmessage', 'local_sisnotification', $name);
         } else {
             rule_service::set_enabled($rule->id, $course->id, false);
-            $message = get_string('rulepausedmessage', 'local_sis_notification', $name);
+            $message = get_string('rulepausedmessage', 'local_sisnotification', $name);
         }
         redirect($pageurl, $message, null, \core\output\notification::NOTIFY_SUCCESS);
     } catch (dml_missing_record_exception $e) {
-        redirect($pageurl, get_string('rulenotfound', 'local_sis_notification'), null, \core\output\notification::NOTIFY_ERROR);
+        redirect($pageurl, get_string('rulenotfound', 'local_sisnotification'), null, \core\output\notification::NOTIFY_ERROR);
     } catch (invalid_parameter_exception $e) {
-        $message = get_string('ruleenablefailed', 'local_sis_notification', (object) [
+        $message = get_string('ruleenablefailed', 'local_sisnotification', (object) [
             'name' => $name, 'errors' => s($e->debuginfo),
         ]);
         redirect($pageurl, $message, null, \core\output\notification::NOTIFY_ERROR);
@@ -84,10 +84,10 @@ if ($action === 'confirmdelete' && $canmanage && isset($rules[$id])) {
     $name = format_string($rules[$id]->name, true, ['context' => $context]);
     echo $OUTPUT->header();
     echo $OUTPUT->confirm(
-        get_string('confirmdelete', 'local_sis_notification', $name),
+        get_string('confirmdelete', 'local_sisnotification', $name),
         new single_button(
             new moodle_url($pageurl, ['action' => 'delete', 'id' => $id]),
-            get_string('deleterule', 'local_sis_notification'),
+            get_string('deleterule', 'local_sisnotification'),
             'post',
             single_button::BUTTON_DANGER
         ),
@@ -107,7 +107,7 @@ if ($action === 'confirmdelete' && $canmanage && isset($rules[$id])) {
  * @param string $name Rule name, read out by screen readers.
  * @return string
  */
-function local_sis_notification_action_form(
+function local_sisnotification_action_form(
     moodle_url $pageurl,
     string $action,
     stdClass $rule,
@@ -129,92 +129,92 @@ function local_sis_notification_action_form(
 $cms = get_fast_modinfo($course)->get_cms();
 
 echo $OUTPUT->header();
-echo $OUTPUT->heading(get_string('rules', 'local_sis_notification'));
-echo html_writer::tag('p', get_string('rulesintro', 'local_sis_notification'));
+echo $OUTPUT->heading(get_string('rules', 'local_sisnotification'));
+echo html_writer::tag('p', get_string('rulesintro', 'local_sisnotification'));
 
 $toolbar = '';
 if ($canmanage) {
     $toolbar .= html_writer::link(
-        new moodle_url('/local/sis_notification/edit.php', ['courseid' => $course->id]),
-        get_string('addrule', 'local_sis_notification'),
+        new moodle_url('/local/sisnotification/edit.php', ['courseid' => $course->id]),
+        get_string('addrule', 'local_sisnotification'),
         ['class' => 'btn btn-primary me-2 mr-2']
     );
 }
 if ($canviewhistory) {
     $toolbar .= html_writer::link(
-        new moodle_url('/local/sis_notification/history.php', ['courseid' => $course->id]),
-        get_string('viewhistory', 'local_sis_notification'),
+        new moodle_url('/local/sisnotification/history.php', ['courseid' => $course->id]),
+        get_string('viewhistory', 'local_sisnotification'),
         ['class' => 'btn btn-secondary']
     );
 }
 echo html_writer::div($toolbar, 'mb-3');
 
 if (!$rules) {
-    echo $OUTPUT->notification(get_string('norules', 'local_sis_notification'), \core\output\notification::NOTIFY_INFO);
+    echo $OUTPUT->notification(get_string('norules', 'local_sisnotification'), \core\output\notification::NOTIFY_INFO);
 } else {
     $table = new html_table();
     $table->attributes['class'] = 'generaltable table table-striped';
     $table->head = [
-        get_string('rulename', 'local_sis_notification'),
-        get_string('rulesummary', 'local_sis_notification'),
-        get_string('rulestatus', 'local_sis_notification'),
+        get_string('rulename', 'local_sisnotification'),
+        get_string('rulesummary', 'local_sisnotification'),
+        get_string('rulestatus', 'local_sisnotification'),
     ];
     if ($canmanage) {
-        $table->head[] = get_string('ruleactions', 'local_sis_notification');
+        $table->head[] = get_string('ruleactions', 'local_sisnotification');
     }
     foreach ($rules as $rule) {
         $name = format_string($rule->name, true, ['context' => $context]);
         $summary = (object) [
             'days' => $rule->days,
-            'activity' => get_string('rulesummary_activity_missing', 'local_sis_notification'),
+            'activity' => get_string('rulesummary_activity_missing', 'local_sisnotification'),
         ];
         if (isset($cms[$rule->cmid])) {
             $summary->activity = format_string($cms[$rule->cmid]->name, true, ['context' => $context]);
         }
-        $condition = html_writer::div(get_string('rulesummary_' . $rule->conditiontype, 'local_sis_notification', $summary));
+        $condition = html_writer::div(get_string('rulesummary_' . $rule->conditiontype, 'local_sisnotification', $summary));
         $condition .= html_writer::div(
             $rule->repeatdays > 0
-                ? get_string('repeatsummary', 'local_sis_notification', $rule)
-                : get_string('norepeatsummary', 'local_sis_notification'),
+                ? get_string('repeatsummary', 'local_sisnotification', $rule)
+                : get_string('norepeatsummary', 'local_sisnotification'),
             'text-muted small'
         );
 
         if ($rule->enabled) {
-            $status = html_writer::span(get_string('ruleenabled', 'local_sis_notification'), 'badge bg-success text-white');
+            $status = html_writer::span(get_string('ruleenabled', 'local_sisnotification'), 'badge bg-success text-white');
             if ($rule->activatedat) {
                 $status .= html_writer::div(
-                    get_string('ruleactivatedat', 'local_sis_notification', userdate($rule->activatedat)),
+                    get_string('ruleactivatedat', 'local_sisnotification', userdate($rule->activatedat)),
                     'text-muted small'
                 );
             }
         } else {
-            $status = html_writer::span(get_string('rulepaused', 'local_sis_notification'), 'badge bg-secondary text-white');
+            $status = html_writer::span(get_string('rulepaused', 'local_sisnotification'), 'badge bg-secondary text-white');
         }
 
         $row = [$name, $condition, $status];
         if ($canmanage) {
             $links = [];
-            $links[] = local_sis_notification_action_form(
+            $links[] = local_sisnotification_action_form(
                 $pageurl,
                 $rule->enabled ? 'pause' : 'enable',
                 $rule,
-                get_string($rule->enabled ? 'pauserule' : 'enablerule', 'local_sis_notification'),
+                get_string($rule->enabled ? 'pauserule' : 'enablerule', 'local_sisnotification'),
                 $name
             );
             $rulepages = [
-                'editrule' => '/local/sis_notification/edit.php',
-                'previewrule' => '/local/sis_notification/preview.php',
+                'editrule' => '/local/sisnotification/edit.php',
+                'previewrule' => '/local/sisnotification/preview.php',
             ];
             foreach ($rulepages as $string => $path) {
                 $links[] = html_writer::link(
                     new moodle_url($path, ['courseid' => $course->id, 'id' => $rule->id]),
-                    get_string($string, 'local_sis_notification') . html_writer::span(': ' . $name, 'visually-hidden sr-only'),
+                    get_string($string, 'local_sisnotification') . html_writer::span(': ' . $name, 'visually-hidden sr-only'),
                     ['class' => 'btn btn-link btn-sm']
                 );
             }
             $links[] = html_writer::link(
                 new moodle_url($pageurl, ['action' => 'confirmdelete', 'id' => $rule->id]),
-                get_string('deleterule', 'local_sis_notification') . html_writer::span(': ' . $name, 'visually-hidden sr-only'),
+                get_string('deleterule', 'local_sisnotification') . html_writer::span(': ' . $name, 'visually-hidden sr-only'),
                 ['class' => 'btn btn-link btn-sm text-danger']
             );
             $row[] = html_writer::div(implode(' ', $links), 'd-flex flex-wrap align-items-center');

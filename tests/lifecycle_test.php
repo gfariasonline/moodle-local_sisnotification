@@ -17,15 +17,15 @@
 /**
  * Test privacy and course lifecycle cleanup.
  *
- * @package    local_sis_notification
+ * @package    local_sisnotification
  * @copyright  2026 Thiago Serrao
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-namespace local_sis_notification;
+namespace local_sisnotification;
 
-use local_sis_notification\local\dispatch_service;
-use local_sis_notification\privacy\provider;
+use local_sisnotification\local\dispatch_service;
+use local_sisnotification\privacy\provider;
 
 #[\PHPUnit\Framework\Attributes\CoversNothing]
 /**
@@ -41,7 +41,7 @@ final class lifecycle_test extends \advanced_testcase {
      */
     private function rule(int $courseid): int {
         global $DB;
-        return $DB->insert_record('local_sis_notification_rule', (object)[
+        return $DB->insert_record('local_sisnotification_rule', (object)[
             'courseid' => $courseid, 'name' => 'Test', 'subject' => 'Hello', 'body' => 'Return',
             'enabled' => 1, 'activatedat' => time() - 20 * DAYSECS, 'createdby' => 2,
         ]);
@@ -59,13 +59,13 @@ final class lifecycle_test extends \advanced_testcase {
         $user = $this->getDataGenerator()->create_user();
         $this->getDataGenerator()->enrol_user($user->id, $course->id, 'student');
         dispatch_service::scan();
-        $this->assertEquals(1, $DB->count_records('local_sis_notification_state'));
+        $this->assertEquals(1, $DB->count_records('local_sisnotification_state'));
         $event = \core\event\course_reset_ended::create([
             'context' => \context_course::instance($course->id), 'other' => ['reset_options' => []],
         ]);
-        \local_sis_notification\observer::course_reset($event);
-        $this->assertEquals(0, $DB->get_field('local_sis_notification_rule', 'enabled', ['id' => $ruleid]));
-        $this->assertEquals(0, $DB->count_records('local_sis_notification_state'));
+        \local_sisnotification\observer::course_reset($event);
+        $this->assertEquals(0, $DB->get_field('local_sisnotification_rule', 'enabled', ['id' => $ruleid]));
+        $this->assertEquals(0, $DB->count_records('local_sisnotification_state'));
     }
 
     /**
@@ -77,13 +77,13 @@ final class lifecycle_test extends \advanced_testcase {
         $course = $this->getDataGenerator()->create_course();
         $author = $this->getDataGenerator()->create_user();
         $ruleid = $this->rule($course->id);
-        $DB->set_field('local_sis_notification_rule', 'createdby', $author->id, ['id' => $ruleid]);
+        $DB->set_field('local_sisnotification_rule', 'createdby', $author->id, ['id' => $ruleid]);
         $context = \context_course::instance($course->id);
         $this->assertEquals([$context->id], array_values(provider::get_contexts_for_userid($author->id)->get_contextids()));
-        $approved = new \core_privacy\local\request\approved_contextlist($author, 'local_sis_notification', [$context->id]);
+        $approved = new \core_privacy\local\request\approved_contextlist($author, 'local_sisnotification', [$context->id]);
         provider::delete_data_for_user($approved);
-        $this->assertEquals(0, $DB->get_field('local_sis_notification_rule', 'createdby', ['id' => $ruleid]));
-        $this->assertTrue($DB->record_exists('local_sis_notification_rule', ['id' => $ruleid]));
+        $this->assertEquals(0, $DB->get_field('local_sisnotification_rule', 'createdby', ['id' => $ruleid]));
+        $this->assertTrue($DB->record_exists('local_sisnotification_rule', ['id' => $ruleid]));
     }
 
     /**
@@ -98,7 +98,7 @@ final class lifecycle_test extends \advanced_testcase {
         $course = $this->getDataGenerator()->create_course(['enablecompletion' => 1]);
         $activity = $this->getDataGenerator()->create_module('page', ['course' => $course->id, 'completion' => 1]);
         $ruleid = $this->rule($course->id);
-        $DB->update_record('local_sis_notification_rule', (object)['id' => $ruleid, 'conditiontype' => 'activity_incomplete',
+        $DB->update_record('local_sisnotification_rule', (object)['id' => $ruleid, 'conditiontype' => 'activity_incomplete',
             'cmid' => $activity->cmid]);
         $backup = new \backup_controller(
             \backup::TYPE_1COURSE,
@@ -123,12 +123,12 @@ final class lifecycle_test extends \advanced_testcase {
         $restore->execute_precheck();
         $restore->execute_plan();
         $restore->destroy();
-        $copy = $DB->get_record('local_sis_notification_rule', ['courseid' => $newcourse]);
+        $copy = $DB->get_record('local_sisnotification_rule', ['courseid' => $newcourse]);
         $this->assertNotFalse($copy);
         $this->assertEquals(0, $copy->enabled);
         $this->assertNotEquals($activity->cmid, $copy->cmid);
         $this->assertTrue($DB->record_exists('course_modules', ['id' => $copy->cmid, 'course' => $newcourse]));
-        $this->assertEquals(0, $DB->count_records('local_sis_notification_state', ['ruleid' => $copy->id]));
+        $this->assertEquals(0, $DB->count_records('local_sisnotification_state', ['ruleid' => $copy->id]));
     }
 
     /**
@@ -142,10 +142,10 @@ final class lifecycle_test extends \advanced_testcase {
         $user = $this->getDataGenerator()->create_user();
         $this->getDataGenerator()->enrol_user($user->id, $course->id, 'student');
         dispatch_service::scan();
-        $this->assertTrue($DB->record_exists('local_sis_notification_state', ['userid' => $user->id]));
+        $this->assertTrue($DB->record_exists('local_sisnotification_state', ['userid' => $user->id]));
         delete_user($user);
         dispatch_service::scan();
-        $this->assertFalse($DB->record_exists('local_sis_notification_state', ['userid' => $user->id]));
-        $this->assertFalse($DB->record_exists('local_sis_notification_send', ['userid' => $user->id]));
+        $this->assertFalse($DB->record_exists('local_sisnotification_state', ['userid' => $user->id]));
+        $this->assertFalse($DB->record_exists('local_sisnotification_send', ['userid' => $user->id]));
     }
 }

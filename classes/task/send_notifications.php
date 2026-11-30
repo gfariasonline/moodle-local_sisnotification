@@ -17,12 +17,12 @@
 /**
  * Deliver a reserved notification.
  *
- * @package    local_sis_notification
+ * @package    local_sisnotification
  * @copyright  2026 Thiago Serrao
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-namespace local_sis_notification\task;
+namespace local_sisnotification\task;
 
 /**
  * One outbox ID, no personal data in the task payload.
@@ -34,7 +34,7 @@ final class send_notifications extends \core\task\adhoc_task {
     public function execute(): void {
         $data = $this->get_custom_data();
         if (!empty($data->sendid)) {
-            \local_sis_notification\local\dispatch_service::process((int)$data->sendid);
+            \local_sisnotification\local\dispatch_service::process((int)$data->sendid);
         }
     }
 }

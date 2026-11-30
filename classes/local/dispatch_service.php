@@ -17,12 +17,12 @@
 /**
  * Public entry points for notification processing.
  *
- * @package    local_sis_notification
+ * @package    local_sisnotification
  * @copyright  2026 Thiago Serrao
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-namespace local_sis_notification\local;
+namespace local_sisnotification\local;
 
 /**
  * Stable entry points for scheduled tasks and configuration locks.
@@ -50,6 +50,6 @@ final class dispatch_service {
      * @return \core\lock\lock|false
      */
     public static function lock(int $ruleid, int $timeout = 1) {
-        return \core\lock\lock_config::get_lock_factory('local_sis_notification')->get_lock('rule:' . $ruleid, $timeout);
+        return \core\lock\lock_config::get_lock_factory('local_sisnotification')->get_lock('rule:' . $ruleid, $timeout);
     }
 }

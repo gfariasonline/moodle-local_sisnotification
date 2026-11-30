@@ -14,7 +14,7 @@
 // You should have received a copy of the GNU General Public License
 // along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
-namespace local_sis_notification\local;
+namespace local_sisnotification\local;
 
 use core\lock\lock_config;
 use stdClass;
@@ -23,10 +23,10 @@ use stdClass;
  * Creates, validates and changes notification rules.
  *
  * Every public method that changes a rule takes the course id and only touches rules of that course,
- * and takes the same per-rule lock as the delivery engine ("rule:ID" in the local_sis_notification
+ * and takes the same per-rule lock as the delivery engine ("rule:ID" in the local_sisnotification
  * lock factory) so a rule is never changed while the engine is processing it.
  *
- * @package    local_sis_notification
+ * @package    local_sisnotification
  * @copyright  2026 Thiago Serrao
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -130,7 +130,7 @@ class rule_service {
      */
     public static function get_rules(int $courseid): array {
         global $DB;
-        return $DB->get_records('local_sis_notification_rule', ['courseid' => $courseid], 'id ASC');
+        return $DB->get_records('local_sisnotification_rule', ['courseid' => $courseid], 'id ASC');
     }
 
     /**
@@ -142,7 +142,7 @@ class rule_service {
      */
     public static function get_rule(int $id, int $courseid): stdClass {
         global $DB;
-        return $DB->get_record('local_sis_notification_rule', ['id' => $id, 'courseid' => $courseid], '*', MUST_EXIST);
+        return $DB->get_record('local_sisnotification_rule', ['id' => $id, 'courseid' => $courseid], '*', MUST_EXIST);
     }
 
     /**
@@ -209,12 +209,12 @@ class rule_service {
                 $update->activatedat = $now;
             }
             self::in_transaction(static function () use ($DB, $update, $rule, $enabled, $now): void {
-                $DB->update_record('local_sis_notification_rule', $update);
+                $DB->update_record('local_sisnotification_rule', $update);
                 if (!$enabled) {
                     self::suppress_pending($rule->id, self::REASON_PAUSED, $now);
                 }
-                $event = $enabled ? \local_sis_notification\event\rule_enabled::class
-                    : \local_sis_notification\event\rule_disabled::class;
+                $event = $enabled ? \local_sisnotification\event\rule_enabled::class
+                    : \local_sisnotification\event\rule_disabled::class;
                 $event::create_from_rule($rule)->trigger();
             });
         });
@@ -232,10 +232,10 @@ class rule_service {
         self::with_lock($id, static function () use ($DB, $id, $courseid): void {
             $rule = self::get_rule($id, $courseid);
             self::in_transaction(static function () use ($DB, $id, $rule): void {
-                $DB->delete_records('local_sis_notification_send', ['ruleid' => $id]);
-                $DB->delete_records('local_sis_notification_state', ['ruleid' => $id]);
-                $DB->delete_records('local_sis_notification_rule', ['id' => $id]);
-                \local_sis_notification\event\rule_deleted::create_from_rule($rule)->trigger();
+                $DB->delete_records('local_sisnotification_send', ['ruleid' => $id]);
+                $DB->delete_records('local_sisnotification_state', ['ruleid' => $id]);
+                $DB->delete_records('local_sisnotification_rule', ['id' => $id]);
+                \local_sisnotification\event\rule_deleted::create_from_rule($rule)->trigger();
             });
         });
     }
@@ -296,8 +296,8 @@ class rule_service {
         $record->createdby = (int) $USER->id;
         $record->timecreated = $record->timemodified;
         $record->scanuserid = 0;
-        $record->id = $DB->insert_record('local_sis_notification_rule', $record);
-        \local_sis_notification\event\rule_created::create_from_rule($record)->trigger();
+        $record->id = $DB->insert_record('local_sisnotification_rule', $record);
+        \local_sisnotification\event\rule_created::create_from_rule($record)->trigger();
         return (int) $record->id;
     }
 
@@ -320,9 +320,9 @@ class rule_service {
             $record->scanuserid = 0;
             self::suppress_pending($old->id, self::REASON_REVISED, $record->timemodified);
         }
-        $DB->update_record('local_sis_notification_rule', $record);
+        $DB->update_record('local_sisnotification_rule', $record);
         $record->courseid = $old->courseid;
-        \local_sis_notification\event\rule_updated::create_from_rule($record, $restarted)->trigger();
+        \local_sisnotification\event\rule_updated::create_from_rule($record, $restarted)->trigger();
         return (int) $old->id;
     }
 
@@ -334,10 +334,10 @@ class rule_service {
      * @return mixed What the work returns.
      */
     private static function with_lock(int $ruleid, callable $work) {
-        $factory = self::$lockfactory ?? lock_config::get_lock_factory('local_sis_notification');
+        $factory = self::$lockfactory ?? lock_config::get_lock_factory('local_sisnotification');
         $lock = $factory->get_lock('rule:' . $ruleid, self::$locktimeout, 120);
         if (!$lock) {
-            throw new \moodle_exception('rulelocked', 'local_sis_notification');
+            throw new \moodle_exception('rulelocked', 'local_sisnotification');
         }
         try {
             return $work();
@@ -375,7 +375,7 @@ class rule_service {
     private static function suppress_pending(int $ruleid, string $reason, int $now): void {
         global $DB;
         $DB->execute(
-            "UPDATE {local_sis_notification_send}
+            "UPDATE {local_sisnotification_send}
                 SET status = :newstatus, reason = :reason, timemodified = :now
               WHERE ruleid = :ruleid AND status = :pending",
             [

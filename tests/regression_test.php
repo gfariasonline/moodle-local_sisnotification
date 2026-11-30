@@ -17,14 +17,14 @@
 /**
  * Regression tests for enrolment continuity and scan limits.
  *
- * @package    local_sis_notification
+ * @package    local_sisnotification
  * @copyright  2026 Thiago Serrao
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-namespace local_sis_notification;
+namespace local_sisnotification;
 
-use local_sis_notification\local\dispatch_service;
+use local_sisnotification\local\dispatch_service;
 
 #[\PHPUnit\Framework\Attributes\CoversNothing]
 /**
@@ -45,7 +45,7 @@ final class regression_test extends \advanced_testcase {
         $this->getDataGenerator()->enrol_user($user->id, $course->id, 'student');
         $now = time();
         $DB->set_field('user_enrolments', 'timestart', $now - 30 * DAYSECS, ['userid' => $user->id]);
-        $ruleid = $DB->insert_record('local_sis_notification_rule', (object)['courseid' => $course->id, 'name' => 'Reminder',
+        $ruleid = $DB->insert_record('local_sisnotification_rule', (object)['courseid' => $course->id, 'name' => 'Reminder',
             'subject' => 'Hello', 'body' => 'Return', 'enabled' => 1, 'activatedat' => $now - 30 * DAYSECS, 'days' => 7]);
         return [$course, $user, $ruleid, $now];
     }
@@ -57,7 +57,7 @@ final class regression_test extends \advanced_testcase {
         global $DB;
         [$course, $user, $ruleid, $now] = $this->fixture();
         dispatch_service::scan($now);
-        $original = $DB->get_record('local_sis_notification_state', ['ruleid' => $ruleid]);
+        $original = $DB->get_record('local_sisnotification_state', ['ruleid' => $ruleid]);
         // The unlimited enrolment becomes finite after the original scan.
         $DB->set_field('user_enrolments', 'timeend', $now + DAYSECS, ['userid' => $user->id]);
         $enrol = enrol_get_plugin('self');
@@ -69,7 +69,7 @@ final class regression_test extends \advanced_testcase {
             $now + 3 * DAYSECS
         );
         dispatch_service::scan($now + 4 * DAYSECS);
-        $state = $DB->get_record('local_sis_notification_state', ['id' => $original->id]);
+        $state = $DB->get_record('local_sisnotification_state', ['id' => $original->id]);
         $this->assertEquals($original->cycle + 1, $state->cycle);
         $this->assertEquals($now + 3 * DAYSECS, $state->enrolat);
         $this->assertEquals($now + 10 * DAYSECS, $state->nextdue);
@@ -82,16 +82,16 @@ final class regression_test extends \advanced_testcase {
         global $CFG, $DB;
         [$course, $user, $ruleid, $now] = $this->fixture();
         require_once($CFG->dirroot . '/completion/criteria/completion_criteria.php');
-        $DB->set_field('local_sis_notification_rule', 'conditiontype', 'course_incomplete', ['id' => $ruleid]);
+        $DB->set_field('local_sisnotification_rule', 'conditiontype', 'course_incomplete', ['id' => $ruleid]);
         $DB->insert_record('course_completion_criteria', (object)['course' => $course->id,
             'criteriatype' => COMPLETION_CRITERIA_TYPE_SELF]);
         dispatch_service::scan($now);
-        $send = $DB->get_record('local_sis_notification_send', ['ruleid' => $ruleid], '*', MUST_EXIST);
+        $send = $DB->get_record('local_sisnotification_send', ['ruleid' => $ruleid], '*', MUST_EXIST);
         $DB->insert_record('course_completions', (object)['course' => $course->id, 'userid' => $user->id, 'reaggregate' => $now]);
         $sink = $this->redirectMessages();
         dispatch_service::process($send->id, $now);
         $this->assertCount(0, $sink->get_messages());
-        $this->assertEquals('completion_pending', $DB->get_field('local_sis_notification_send', 'reason', ['id' => $send->id]));
+        $this->assertEquals('completion_pending', $DB->get_field('local_sisnotification_send', 'reason', ['id' => $send->id]));
         $DB->set_field('course_completions', 'reaggregate', 0, ['course' => $course->id, 'userid' => $user->id]);
         dispatch_service::scan($now);
         dispatch_service::process($send->id, $now);
@@ -104,14 +104,14 @@ final class regression_test extends \advanced_testcase {
     public function test_global_batch_budget_and_rule_cursor(): void {
         global $DB;
         [, , $ruleid, $now] = $this->fixture();
-        $second = $DB->get_record('local_sis_notification_rule', ['id' => $ruleid]);
+        $second = $DB->get_record('local_sisnotification_rule', ['id' => $ruleid]);
         unset($second->id);
-        $secondid = $DB->insert_record('local_sis_notification_rule', $second);
-        set_config('batchsize', 1, 'local_sis_notification');
+        $secondid = $DB->insert_record('local_sisnotification_rule', $second);
+        set_config('batchsize', 1, 'local_sisnotification');
         dispatch_service::scan($now);
-        $this->assertEquals(1, $DB->count_records('local_sis_notification_send'));
+        $this->assertEquals(1, $DB->count_records('local_sisnotification_send'));
         dispatch_service::scan($now);
-        $this->assertTrue($DB->record_exists('local_sis_notification_send', ['ruleid' => $secondid]));
+        $this->assertTrue($DB->record_exists('local_sisnotification_send', ['ruleid' => $secondid]));
     }
 
     /**
@@ -126,7 +126,7 @@ final class regression_test extends \advanced_testcase {
         $DB->insert_record('user_enrolments', (object)['enrolid' => $oldinstance, 'userid' => $user->id,
             'timestart' => $now - 60 * DAYSECS, 'timeend' => $now - 50 * DAYSECS]);
         dispatch_service::scan($now);
-        $original = $DB->get_record('local_sis_notification_state', ['ruleid' => $ruleid]);
+        $original = $DB->get_record('local_sisnotification_state', ['ruleid' => $ruleid]);
         $plugin = enrol_get_plugin('self');
         $instance = $plugin->add_instance($course);
         $plugin->enrol_user(
@@ -137,7 +137,7 @@ final class regression_test extends \advanced_testcase {
         );
         $DB->delete_records('user_enrolments', ['userid' => $user->id, 'enrolid' => $manual->id]);
         dispatch_service::scan($now + 1);
-        $state = $DB->get_record('local_sis_notification_state', ['id' => $original->id]);
+        $state = $DB->get_record('local_sisnotification_state', ['id' => $original->id]);
         $this->assertEquals($original->cycle, $state->cycle);
         $this->assertEquals($original->baseat, $state->baseat);
     }

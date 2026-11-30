@@ -14,9 +14,9 @@
 // You should have received a copy of the GNU General Public License
 // along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
-namespace local_sis_notification;
+namespace local_sisnotification;
 
-use local_sis_notification\local\rule_service;
+use local_sisnotification\local\rule_service;
 
 defined('MOODLE_INTERNAL') || die();
 
@@ -26,12 +26,12 @@ require_once(__DIR__ . '/fixtures/rule_test_helper.php');
 /**
  * Tests for edits of existing rules and for restarting their cycle.
  *
- * @package    local_sis_notification
+ * @package    local_sisnotification
  * @category   test
  * @copyright  2026 Thiago Serrao
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  *
- * @covers \local_sis_notification\local\rule_service
+ * @covers \local_sisnotification\local\rule_service
  */
 final class rule_cycle_test extends \advanced_testcase {
     use rule_test_helper;
@@ -46,20 +46,20 @@ final class rule_cycle_test extends \advanced_testcase {
         rule_service::set_enabled($id, $course->id, false);
         $state = $this->add_state($id, $user->id, 2);
         $pending = $this->add_send($id, $user->id, 'pending');
-        $before = $DB->get_record('local_sis_notification_rule', ['id' => $id]);
+        $before = $DB->get_record('local_sisnotification_rule', ['id' => $id]);
 
         rule_service::save($this->rule_data([
             'id' => $id, 'subject' => 'New subject', 'body' => '<p>New body</p>', 'repeatdays' => 5, 'maxsends' => 3,
             'name' => 'New name',
         ]), $course->id);
 
-        $after = $DB->get_record('local_sis_notification_rule', ['id' => $id]);
+        $after = $DB->get_record('local_sisnotification_rule', ['id' => $id]);
         $this->assertEquals('New subject', $after->subject);
         $this->assertEquals($before->revision, $after->revision);
         $this->assertEquals($before->activatedat, $after->activatedat);
         $this->assertEquals($before->scanuserid, $after->scanuserid);
-        $this->assertEquals(2, $DB->get_field('local_sis_notification_state', 'sentcount', ['id' => $state]));
-        $this->assertEquals('pending', $DB->get_field('local_sis_notification_send', 'status', ['id' => $pending]));
+        $this->assertEquals(2, $DB->get_field('local_sisnotification_state', 'sentcount', ['id' => $state]));
+        $this->assertEquals('pending', $DB->get_field('local_sisnotification_send', 'status', ['id' => $pending]));
     }
 
     public function test_editing_text_of_enabled_rule_is_allowed(): void {
@@ -72,7 +72,7 @@ final class rule_cycle_test extends \advanced_testcase {
 
         rule_service::save($this->rule_data(['id' => $id, 'subject' => 'Changed']), $course->id);
 
-        $rule = $DB->get_record('local_sis_notification_rule', ['id' => $id]);
+        $rule = $DB->get_record('local_sisnotification_rule', ['id' => $id]);
         $this->assertEquals('Changed', $rule->subject);
         $this->assertEquals(1, $rule->enabled);
     }
@@ -167,7 +167,7 @@ final class rule_cycle_test extends \advanced_testcase {
         $id = rule_service::save($this->rule_data(), $course->id);
         rule_service::set_enabled($id, $course->id, true);
         rule_service::set_enabled($id, $course->id, false);
-        $DB->set_field('local_sis_notification_rule', 'scanuserid', 55, ['id' => $id]);
+        $DB->set_field('local_sisnotification_rule', 'scanuserid', 55, ['id' => $id]);
         $pending = $this->add_send($id, $users[0]->id, 'pending');
         $accepted = $this->add_send($id, $users[1]->id, 'accepted');
         $uncertain = $this->add_send($id, $users[2]->id, 'uncertain');
@@ -175,17 +175,17 @@ final class rule_cycle_test extends \advanced_testcase {
 
         rule_service::save($this->rule_data(['id' => $id, 'days' => 30, 'resetcycle' => 1]), $course->id);
 
-        $rule = $DB->get_record('local_sis_notification_rule', ['id' => $id]);
+        $rule = $DB->get_record('local_sisnotification_rule', ['id' => $id]);
         $this->assertEquals(30, $rule->days);
         $this->assertEquals(2, $rule->revision);
         $this->assertEquals(0, $rule->activatedat);
         $this->assertEquals(0, $rule->scanuserid);
         $this->assertEquals(0, $rule->enabled);
-        $this->assertEquals('suppressed', $DB->get_field('local_sis_notification_send', 'status', ['id' => $pending]));
-        $this->assertEquals('accepted', $DB->get_field('local_sis_notification_send', 'status', ['id' => $accepted]));
-        $this->assertEquals('uncertain', $DB->get_field('local_sis_notification_send', 'status', ['id' => $uncertain]));
+        $this->assertEquals('suppressed', $DB->get_field('local_sisnotification_send', 'status', ['id' => $pending]));
+        $this->assertEquals('accepted', $DB->get_field('local_sisnotification_send', 'status', ['id' => $accepted]));
+        $this->assertEquals('uncertain', $DB->get_field('local_sisnotification_send', 'status', ['id' => $uncertain]));
         // States are never deleted by the service.
-        $this->assertEquals(4, $DB->get_field('local_sis_notification_state', 'sentcount', ['id' => $state]));
+        $this->assertEquals(4, $DB->get_field('local_sisnotification_state', 'sentcount', ['id' => $state]));
     }
 
     public function test_checkbox_without_cycle_change_is_a_no_op(): void {
@@ -195,7 +195,7 @@ final class rule_cycle_test extends \advanced_testcase {
         $course = $this->create_course();
         $id = rule_service::save($this->rule_data(), $course->id);
         rule_service::save($this->rule_data(['id' => $id, 'subject' => 'Other', 'resetcycle' => 1]), $course->id);
-        $rule = $DB->get_record('local_sis_notification_rule', ['id' => $id]);
+        $rule = $DB->get_record('local_sisnotification_rule', ['id' => $id]);
         $this->assertEquals(1, $rule->revision);
     }
 
@@ -211,6 +211,6 @@ final class rule_cycle_test extends \advanced_testcase {
         rule_service::save($this->rule_data(['id' => $id, 'days' => 9, 'resetcycle' => 1]), $course->id);
         $clock->bump(1000);
         rule_service::set_enabled($id, $course->id, true);
-        $this->assertEquals(1700001000, $DB->get_field('local_sis_notification_rule', 'activatedat', ['id' => $id]));
+        $this->assertEquals(1700001000, $DB->get_field('local_sisnotification_rule', 'activatedat', ['id' => $id]));
     }
 }

@@ -17,12 +17,12 @@
 /**
  * Deliver reserved reminders through the Message API.
  *
- * @package    local_sis_notification
+ * @package    local_sisnotification
  * @copyright  2026 Thiago Serrao
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-namespace local_sis_notification\local;
+namespace local_sisnotification\local;
 
 /**
  * Revalidate an outbox reservation and record its delivery outcome.
@@ -42,7 +42,7 @@ final class delivery_worker {
     public static function process(int $sendid, ?int $now = null): void {
         global $DB;
         $now = $now ?? \core\di::get(\core\clock::class)->time();
-        $send = $DB->get_record('local_sis_notification_send', ['id' => $sendid]);
+        $send = $DB->get_record('local_sisnotification_send', ['id' => $sendid]);
         if (!$send) {
             return;
         }
@@ -65,7 +65,7 @@ final class delivery_worker {
      */
     private static function process_locked(int $sendid, int $now): void {
         global $DB;
-        $send = $DB->get_record('local_sis_notification_send', ['id' => $sendid]);
+        $send = $DB->get_record('local_sisnotification_send', ['id' => $sendid]);
         if (!$send) {
             return;
         }
@@ -102,7 +102,7 @@ final class delivery_worker {
         $user = $DB->get_record('user', ['id' => $userid], '*', MUST_EXIST);
         $rendered = message_renderer::render($rule, $user, $course);
         $message = new \core\message\message();
-        $message->component = 'local_sis_notification';
+        $message->component = 'local_sisnotification';
         $message->name = 'course_notification';
         $message->notification = 1;
         $message->courseid = $course->id;
@@ -162,7 +162,7 @@ final class delivery_worker {
             if (!$rule->repeatdays || $state->sentcount >= $rule->maxsends) {
                 $state->status = 'complete';
             }
-            $DB->update_record('local_sis_notification_state', $state);
+            $DB->update_record('local_sisnotification_state', $state);
             $transaction->allow_commit();
         } catch (\Throwable $exception) {
             $transaction->rollback($exception);
@@ -180,7 +180,7 @@ final class delivery_worker {
         $send->status = $status;
         $send->reason = $reason;
         $send->timemodified = $now;
-        $DB->update_record('local_sis_notification_send', $send);
+        $DB->update_record('local_sisnotification_send', $send);
     }
 
     /**
@@ -191,8 +191,8 @@ final class delivery_worker {
      */
     private static function current_cycle(\stdClass $send, int $now): ?\stdClass {
         global $DB;
-        $rule = $DB->get_record('local_sis_notification_rule', ['id' => $send->ruleid]);
-        $state = $DB->get_record('local_sis_notification_state', ['ruleid' => $send->ruleid, 'userid' => $send->userid]);
+        $rule = $DB->get_record('local_sisnotification_rule', ['id' => $send->ruleid]);
+        $state = $DB->get_record('local_sisnotification_state', ['ruleid' => $send->ruleid, 'userid' => $send->userid]);
         if (!$rule || !$state || $rule->revision != $send->ruleversion || $state->cycle != $send->cycle) {
             self::status($send, 'suppressed', 'obsolete', $now);
             return null;

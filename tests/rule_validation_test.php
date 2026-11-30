@@ -14,10 +14,10 @@
 // You should have received a copy of the GNU General Public License
 // along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
-namespace local_sis_notification;
+namespace local_sisnotification;
 
-use local_sis_notification\local\rule_service;
-use local_sis_notification\local\rule_validator;
+use local_sisnotification\local\rule_service;
+use local_sisnotification\local\rule_validator;
 
 defined('MOODLE_INTERNAL') || die();
 
@@ -27,12 +27,12 @@ require_once(__DIR__ . '/fixtures/rule_test_helper.php');
 /**
  * Tests for the validation of rule data.
  *
- * @package    local_sis_notification
+ * @package    local_sisnotification
  * @category   test
  * @copyright  2026 Thiago Serrao
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  *
- * @covers \local_sis_notification\local\rule_validator
+ * @covers \local_sisnotification\local\rule_validator
  */
 final class rule_validation_test extends \advanced_testcase {
     use rule_test_helper;

@@ -17,15 +17,15 @@
 /**
  * Plugin version.
  *
- * @package    local_sis_notification
+ * @package    local_sisnotification
  * @copyright  2026 Thiago Serrao
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
 defined('MOODLE_INTERNAL') || die();
 
-$plugin->component = 'local_sis_notification';
-$plugin->version = 2026111100;
+$plugin->component = 'local_sisnotification';
+$plugin->version = 2026113000;
 $plugin->requires = 2024100700;
 $plugin->maturity = MATURITY_ALPHA;
-$plugin->release = '0.1.2';
+$plugin->release = '0.2.0';

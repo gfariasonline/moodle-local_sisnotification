@@ -17,7 +17,7 @@
 /**
  * English strings.
  *
- * @package    local_sis_notification
+ * @package    local_sisnotification
  * @copyright  2026 Thiago Serrao
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -83,6 +83,8 @@ $string['history'] = 'Notification history';
 $string['historyempty'] = 'There are no deliveries to show.';
 $string['historyintro'] = 'Deliveries to students of this course. Message contents are not shown.';
 $string['lastchange'] = 'Last change';
+$string['legacymigrationcodepresent'] = 'The former plugin {$a->component} is still in the Moodle code. Remove its folder and run the upgrade again: its data will be moved to this plugin automatically.';
+$string['legacymigrationoldversion'] = 'The former plugin {$a->component} is installed at version {$a->installed}, too old to be migrated automatically. Upgrade it to version {$a->required} or later first, then replace it with this plugin and run the upgrade again.';
 $string['maxsends'] = 'Maximum messages per student';
 $string['maxsends_help'] = 'The total number of messages (1 to 10) a student can receive in one cycle, including the first one. It only matters when repeating.';
 $string['message'] = 'Message';
@@ -167,9 +169,9 @@ $string['scheduledfor'] = 'Scheduled for';
 $string['sending'] = 'Sending';
 $string['sequence'] = 'Message';
 $string['sequencevalue'] = '#{$a->seq} (cycle {$a->cycle})';
-$string['sis_notification:manage'] = 'Manage course notification rules';
-$string['sis_notification:receive'] = 'Receive course notifications';
-$string['sis_notification:viewhistory'] = 'View the course notification history';
+$string['sisnotification:manage'] = 'Manage course notification rules';
+$string['sisnotification:receive'] = 'Receive course notifications';
+$string['sisnotification:viewhistory'] = 'View the course notification history';
 $string['status_accepted'] = 'Accepted';
 $string['status_accepted_help'] = 'Accepted by the messaging system. This is not a confirmation that the student received or read the message.';
 $string['status_pending'] = 'Waiting';

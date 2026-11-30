@@ -17,12 +17,12 @@
 /**
  * Discover due reminders with bounded work.
  *
- * @package    local_sis_notification
+ * @package    local_sisnotification
  * @copyright  2026 Thiago Serrao
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-namespace local_sis_notification\local;
+namespace local_sisnotification\local;
 
 /**
  * Global discovery budget and fair per-rule pagination.
@@ -34,15 +34,15 @@ final class scanner {
      */
     public static function scan(int $now): void {
         global $DB;
-        $limit = max(1, min(1000, (int)(get_config('local_sis_notification', 'batchsize') ?: 200)));
-        $scanlock = \core\lock\lock_config::get_lock_factory('local_sis_notification')->get_lock('scan', 0);
+        $limit = max(1, min(1000, (int)(get_config('local_sisnotification', 'batchsize') ?: 200)));
+        $scanlock = \core\lock\lock_config::get_lock_factory('local_sisnotification')->get_lock('scan', 0);
         if (!$scanlock) {
             return;
         }
         try {
-            $cursor = (int)get_config('local_sis_notification', 'scanruleid');
+            $cursor = (int)get_config('local_sisnotification', 'scanruleid');
             $rules = $DB->get_records_select(
-                'local_sis_notification_rule',
+                'local_sisnotification_rule',
                 'enabled = 1 AND id > :cursor',
                 ['cursor' => $cursor],
                 'id',
@@ -51,14 +51,14 @@ final class scanner {
                 20
             );
             if (!$rules) {
-                $rules = $DB->get_records('local_sis_notification_rule', ['enabled' => 1], 'id', '*', 0, 20);
+                $rules = $DB->get_records('local_sisnotification_rule', ['enabled' => 1], 'id', '*', 0, 20);
             }
             $budget = (object)['users' => $limit, 'tasks' => $limit, 'deadline' => microtime(true) + 20];
             foreach ($rules as $rule) {
                 if ($budget->users <= 0 || $budget->tasks <= 0 || microtime(true) >= $budget->deadline) {
                     break;
                 }
-                set_config('scanruleid', $rule->id, 'local_sis_notification');
+                set_config('scanruleid', $rule->id, 'local_sisnotification');
                 $lock = dispatch_service::lock($rule->id);
                 if (!$lock) {
                     continue;
@@ -82,7 +82,7 @@ final class scanner {
      */
     private static function scan_rule(int $ruleid, \stdClass $budget, int $now): void {
         global $DB;
-        $rule = $DB->get_record('local_sis_notification_rule', ['id' => $ruleid, 'enabled' => 1]);
+        $rule = $DB->get_record('local_sisnotification_rule', ['id' => $ruleid, 'enabled' => 1]);
         if (!$rule) {
             return;
         }
@@ -105,9 +105,9 @@ final class scanner {
         if ($processed === count($users) && count($users) < $pagelimit) {
             $rule->scanuserid = 0;
         }
-        $DB->set_field('local_sis_notification_rule', 'scanuserid', $rule->scanuserid, ['id' => $rule->id]);
+        $DB->set_field('local_sisnotification_rule', 'scanuserid', $rule->scanuserid, ['id' => $rule->id]);
         $pending = $DB->get_records_select(
-            'local_sis_notification_send',
+            'local_sisnotification_send',
             'ruleid = :ruleid AND status = :status AND dueat <= :now',
             ['ruleid' => $rule->id, 'status' => 'pending', 'now' => $now],
             'id',
@@ -116,13 +116,13 @@ final class scanner {
             $budget->tasks
         );
         foreach ($pending as $send) {
-            $task = new \local_sis_notification\task\send_notifications();
+            $task = new \local_sisnotification\task\send_notifications();
             $task->set_custom_data(['sendid' => $send->id]);
             \core\task\manager::queue_adhoc_task($task, true);
             $budget->tasks--;
         }
         $DB->execute(
-            'UPDATE {local_sis_notification_send}
+            'UPDATE {local_sisnotification_send}
                 SET status = :newstatus, reason = :reason, timemodified = :modified
               WHERE ruleid = :ruleid AND status = :status AND leaseuntil < :now',
             [

@@ -17,12 +17,12 @@
 /**
  * Remove expired notification history while preserving cycle counters.
  *
- * @package    local_sis_notification
+ * @package    local_sisnotification
  * @copyright  2026 Thiago Serrao
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-namespace local_sis_notification\task;
+namespace local_sisnotification\task;
 
 /**
  * Retention never reopens an accepted cycle.
@@ -33,7 +33,7 @@ final class cleanup_history extends \core\task\scheduled_task {
      * @return string Task name.
      */
     public function get_name(): string {
-        return get_string('taskcleanup', 'local_sis_notification');
+        return get_string('taskcleanup', 'local_sisnotification');
     }
 
     /**
@@ -42,9 +42,9 @@ final class cleanup_history extends \core\task\scheduled_task {
      */
     public function execute(): void {
         global $DB;
-        $days = max(1, (int)(get_config('local_sis_notification', 'retentiondays') ?: 180));
+        $days = max(1, (int)(get_config('local_sisnotification', 'retentiondays') ?: 180));
         [$insql, $params] = $DB->get_in_or_equal(['accepted', 'suppressed'], SQL_PARAMS_NAMED);
         $params['cutoff'] = \core\di::get(\core\clock::class)->time() - $days * DAYSECS;
-        $DB->delete_records_select('local_sis_notification_send', "timemodified < :cutoff AND status $insql", $params);
+        $DB->delete_records_select('local_sisnotification_send', "timemodified < :cutoff AND status $insql", $params);
     }
 }

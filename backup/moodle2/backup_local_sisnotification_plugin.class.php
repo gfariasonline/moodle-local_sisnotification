@@ -17,7 +17,7 @@
 /**
  * Back up course notification configuration only.
  *
- * @package    local_sis_notification
+ * @package    local_sisnotification
  * @copyright  2026 Thiago Serrao
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -25,7 +25,7 @@
 /**
  * Student cycles and dispatches are deliberately excluded.
  */
-class backup_local_sis_notification_plugin extends backup_local_plugin {
+class backup_local_sisnotification_plugin extends backup_local_plugin {
     /**
      * Attach configuration to the course backup connection point.
      */
@@ -39,6 +39,6 @@ class backup_local_sis_notification_plugin extends backup_local_plugin {
             'name', 'conditiontype', 'days', 'cmid', 'subject', 'body', 'bodyformat', 'repeatdays', 'maxsends',
         ]);
         $rules->add_child($rule);
-        $rule->set_source_table('local_sis_notification_rule', ['courseid' => backup::VAR_COURSEID]);
+        $rule->set_source_table('local_sisnotification_rule', ['courseid' => backup::VAR_COURSEID]);
     }
 }

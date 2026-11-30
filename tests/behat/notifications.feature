@@ -1,4 +1,4 @@
-@local @local_sis_notification
+@local @local_sisnotification
 Feature: Manage the notification rules of a course
   In order to remind students about their progress
   As a teacher
@@ -114,7 +114,7 @@ Feature: Manage the notification rules of a course
   Scenario: Teachers without the manage capability cannot change rules
     Given the following "permission overrides" exist:
       | capability                    | permission | role           | contextlevel | reference |
-      | local/sis_notification:manage | Prohibit   | editingteacher | Course       | C1        |
+      | local/sisnotification:manage | Prohibit   | editingteacher | Course       | C1        |
     When I am on the "Course 1" course page logged in as teacher2
     And I navigate to "Notifications" in current page administration
     Then I should see "Notification history"

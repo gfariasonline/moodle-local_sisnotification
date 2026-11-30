@@ -17,7 +17,7 @@
 /**
  * Restore course rules inactive and remap activity targets.
  *
- * @package    local_sis_notification
+ * @package    local_sisnotification
  * @copyright  2026 Thiago Serrao
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -25,14 +25,14 @@
 /**
  * Restored rules cannot send until explicitly activated.
  */
-class restore_local_sis_notification_plugin extends restore_local_plugin {
+class restore_local_sisnotification_plugin extends restore_local_plugin {
     /**
      * Define course configuration paths.
      * @return array
      */
     protected function define_course_plugin_structure(): array {
         return [new restore_path_element(
-            'sis_notification_rule',
+            'sisnotification_rule',
             $this->get_pathfor('/rules/rule')
         )];
     }
@@ -46,13 +46,13 @@ class restore_local_sis_notification_plugin extends restore_local_plugin {
      *
      * @param array $data Backed up fields.
      */
-    public function process_sis_notification_rule(array $data): void {
+    public function process_sisnotification_rule(array $data): void {
         global $DB, $USER;
         $data = (object)$data;
         $oldid = $data->id;
         $now = \core\di::get(\core\clock::class)->time();
-        $clean = \local_sis_notification\local\rule_validator::normalise($data, null);
-        $service = \local_sis_notification\local\rule_service::class;
+        $clean = \local_sisnotification\local\rule_validator::normalise($data, null);
+        $service = \local_sisnotification\local\rule_service::class;
         $repeatdays = $this->clamp($clean->repeatdays, 0, $service::DAYS_MAX, 0);
         $record = (object)[
             'courseid' => $this->task->get_courseid(),
@@ -77,8 +77,8 @@ class restore_local_sis_notification_plugin extends restore_local_plugin {
             // Still the id in the backup: it is mapped once the whole course has been restored.
             $record->cmid = $this->clamp($clean->cmid, 0, 2147483647, 0);
         }
-        $id = $DB->insert_record('local_sis_notification_rule', $record);
-        $this->set_mapping('local_sis_notification_rule', $oldid, $id);
+        $id = $DB->insert_record('local_sisnotification_rule', $record);
+        $this->set_mapping('local_sisnotification_rule', $oldid, $id);
     }
 
     /**
@@ -93,7 +93,7 @@ class restore_local_sis_notification_plugin extends restore_local_plugin {
         if ($singleline) {
             $text = preg_replace('/[\x00-\x1F\x7F]+/', ' ', $text);
         }
-        return \core_text::substr(trim($text), 0, \local_sis_notification\local\rule_service::TEXT_MAXLENGTH);
+        return \core_text::substr(trim($text), 0, \local_sisnotification\local\rule_service::TEXT_MAXLENGTH);
     }
 
     /**
@@ -103,8 +103,8 @@ class restore_local_sis_notification_plugin extends restore_local_plugin {
      * @return string
      */
     private function clean_condition($value): string {
-        $types = \local_sis_notification\local\rule_service::get_condition_types();
-        return in_array($value, $types, true) ? $value : \local_sis_notification\local\rule_service::CONDITION_INACTIVITY;
+        $types = \local_sisnotification\local\rule_service::get_condition_types();
+        return in_array($value, $types, true) ? $value : \local_sisnotification\local\rule_service::CONDITION_INACTIVITY;
     }
 
     /**
@@ -130,12 +130,12 @@ class restore_local_sis_notification_plugin extends restore_local_plugin {
         global $DB;
         // Iterate imported mappings so existing rules in a destination course are untouched.
         $mappings = $DB->get_records('backup_ids_temp', ['backupid' => $this->get_restoreid(),
-            'itemname' => 'local_sis_notification_rule']);
+            'itemname' => 'local_sisnotification_rule']);
         foreach ($mappings as $mapping) {
-            $rule = $DB->get_record('local_sis_notification_rule', ['id' => $mapping->newitemid]);
+            $rule = $DB->get_record('local_sisnotification_rule', ['id' => $mapping->newitemid]);
             if ($rule && $rule->cmid) {
                 $DB->set_field(
-                    'local_sis_notification_rule',
+                    'local_sisnotification_rule',
                     'cmid',
                     (int)$this->get_mappingid('course_module', $rule->cmid, 0),
                     ['id' => $rule->id]

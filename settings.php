@@ -17,7 +17,7 @@
 /**
  * Admin settings.
  *
- * @package    local_sis_notification
+ * @package    local_sisnotification
  * @copyright  2026 Thiago Serrao
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -25,25 +25,25 @@
 defined('MOODLE_INTERNAL') || die();
 
 if ($hassiteconfig) {
-    $settings = new admin_settingpage('local_sis_notification', new lang_string('pluginname', 'local_sis_notification'));
+    $settings = new admin_settingpage('local_sisnotification', new lang_string('pluginname', 'local_sisnotification'));
     $ADMIN->add('localplugins', $settings);
 
     if ($ADMIN->fulltree) {
         // Fixed choices keep the values inside the range the delivery task supports.
         $batchsizes = [50, 100, 200, 500, 1000];
         $settings->add(new admin_setting_configselect(
-            'local_sis_notification/batchsize',
-            new lang_string('batchsize', 'local_sis_notification'),
-            new lang_string('batchsize_desc', 'local_sis_notification'),
+            'local_sisnotification/batchsize',
+            new lang_string('batchsize', 'local_sisnotification'),
+            new lang_string('batchsize_desc', 'local_sisnotification'),
             200,
             array_combine($batchsizes, $batchsizes)
         ));
 
         $retention = [30, 90, 180, 365, 730];
         $settings->add(new admin_setting_configselect(
-            'local_sis_notification/retentiondays',
-            new lang_string('retentiondays', 'local_sis_notification'),
-            new lang_string('retentiondays_desc', 'local_sis_notification'),
+            'local_sisnotification/retentiondays',
+            new lang_string('retentiondays', 'local_sisnotification'),
+            new lang_string('retentiondays_desc', 'local_sisnotification'),
             180,
             array_combine($retention, $retention)
         ));

@@ -17,12 +17,12 @@
 /**
  * Event: a notification rule was updated.
  *
- * @package    local_sis_notification
+ * @package    local_sisnotification
  * @copyright  2026 Thiago Serrao
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-namespace local_sis_notification\event;
+namespace local_sisnotification\event;
 
 /**
  * A notification rule was updated. Only ids are recorded, never the subject or the body of the message.
@@ -50,7 +50,7 @@ class rule_updated extends \core\event\base {
     protected function init(): void {
         $this->data['crud'] = 'u';
         $this->data['edulevel'] = self::LEVEL_TEACHING;
-        $this->data['objecttable'] = 'local_sis_notification_rule';
+        $this->data['objecttable'] = 'local_sisnotification_rule';
     }
 
     /**
@@ -59,7 +59,7 @@ class rule_updated extends \core\event\base {
      * @return string
      */
     public static function get_name(): string {
-        return get_string('eventruleupdated', 'local_sis_notification');
+        return get_string('eventruleupdated', 'local_sisnotification');
     }
 
     /**
@@ -78,7 +78,7 @@ class rule_updated extends \core\event\base {
      * @return \moodle_url
      */
     public function get_url(): \moodle_url {
-        return new \moodle_url('/local/sis_notification/index.php', ['courseid' => $this->courseid]);
+        return new \moodle_url('/local/sisnotification/index.php', ['courseid' => $this->courseid]);
     }
 
     /**
@@ -87,7 +87,7 @@ class rule_updated extends \core\event\base {
      * @return array
      */
     public static function get_objectid_mapping(): array {
-        return ['db' => 'local_sis_notification_rule', 'restore' => 'local_sis_notification_rule'];
+        return ['db' => 'local_sisnotification_rule', 'restore' => 'local_sisnotification_rule'];
     }
 
     /**

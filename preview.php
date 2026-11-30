@@ -17,14 +17,14 @@
 /**
  * Preview of a notification rule. Nothing is sent from this page.
  *
- * @package    local_sis_notification
+ * @package    local_sisnotification
  * @copyright  2026 Thiago Serrao
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-use local_sis_notification\local\course_access;
-use local_sis_notification\local\preview_service;
-use local_sis_notification\local\rule_service;
+use local_sisnotification\local\course_access;
+use local_sisnotification\local\preview_service;
+use local_sisnotification\local\rule_service;
 
 require_once(__DIR__ . '/../../config.php');
 
@@ -36,18 +36,18 @@ require_login($course);
 $context = context_course::instance($course->id);
 course_access::require_manage($course, $context);
 
-$returnurl = new moodle_url('/local/sis_notification/index.php', ['courseid' => $course->id]);
-$pageurl = new moodle_url('/local/sis_notification/preview.php', ['courseid' => $course->id, 'id' => $id]);
+$returnurl = new moodle_url('/local/sisnotification/index.php', ['courseid' => $course->id]);
+$pageurl = new moodle_url('/local/sisnotification/preview.php', ['courseid' => $course->id, 'id' => $id]);
 $rule = rule_service::get_rule($id, $course->id);
 $name = format_string($rule->name, true, ['context' => $context]);
-$title = get_string('previewpage', 'local_sis_notification', $name);
+$title = get_string('previewpage', 'local_sisnotification', $name);
 
 $PAGE->set_url($pageurl);
 $PAGE->set_context($context);
 $PAGE->set_pagelayout('incourse');
 $PAGE->set_title($title);
 $PAGE->set_heading($course->fullname);
-$PAGE->navbar->add(get_string('rules', 'local_sis_notification'), $returnurl);
+$PAGE->navbar->add(get_string('rules', 'local_sisnotification'), $returnurl);
 $PAGE->navbar->add($title);
 
 // The count is only computed on request: it can be slow in large courses.
@@ -59,25 +59,25 @@ if (data_submitted() && optional_param('action', '', PARAM_ALPHA) === 'count') {
 
 echo $OUTPUT->header();
 echo $OUTPUT->heading($title);
-echo html_writer::tag('p', get_string('previewintro', 'local_sis_notification'));
+echo html_writer::tag('p', get_string('previewintro', 'local_sisnotification'));
 
 try {
     $preview = preview_service::render($rule, $USER, $course);
-    echo $OUTPUT->notification(get_string('previewalert', 'local_sis_notification'), \core\output\notification::NOTIFY_INFO);
-    echo html_writer::tag('p', s(get_string('previewusing', 'local_sis_notification', (object) [
+    echo $OUTPUT->notification(get_string('previewalert', 'local_sisnotification'), \core\output\notification::NOTIFY_INFO);
+    echo html_writer::tag('p', s(get_string('previewusing', 'local_sisnotification', (object) [
         'course' => format_string($course->fullname, true, ['context' => $context]),
         'user' => fullname($USER),
     ])), ['class' => 'text-muted']);
-    echo html_writer::tag('h3', get_string('previewsubject', 'local_sis_notification'), ['class' => 'h5']);
+    echo html_writer::tag('h3', get_string('previewsubject', 'local_sisnotification'), ['class' => 'h5']);
     echo html_writer::tag('p', s($preview->subject));
-    echo html_writer::tag('h3', get_string('previewmessage', 'local_sis_notification'), ['class' => 'h5']);
+    echo html_writer::tag('h3', get_string('previewmessage', 'local_sisnotification'), ['class' => 'h5']);
     echo html_writer::div($preview->html, 'border rounded p-3 mb-3');
 } catch (moodle_exception $e) {
     echo $OUTPUT->notification($e->getMessage(), \core\output\notification::NOTIFY_ERROR);
 }
 
 if (!preview_service::engine_available()) {
-    echo $OUTPUT->notification(get_string('countnoengine', 'local_sis_notification'), \core\output\notification::NOTIFY_INFO);
+    echo $OUTPUT->notification(get_string('countnoengine', 'local_sisnotification'), \core\output\notification::NOTIFY_INFO);
 } else {
     if ($summary) {
         $a = (object) [
@@ -87,20 +87,20 @@ if (!preview_service::engine_available()) {
             'time' => userdate($summary->computedat),
         ];
         echo $OUTPUT->notification(
-            get_string($summary->truncated ? 'counttruncated' : 'countresult', 'local_sis_notification', $a),
+            get_string($summary->truncated ? 'counttruncated' : 'countresult', 'local_sisnotification', $a),
             $summary->truncated ? \core\output\notification::NOTIFY_WARNING : \core\output\notification::NOTIFY_SUCCESS
         );
     }
-    echo html_writer::tag('p', get_string('countrecipients_help', 'local_sis_notification'), ['class' => 'text-muted small']);
+    echo html_writer::tag('p', get_string('countrecipients_help', 'local_sisnotification'), ['class' => 'text-muted small']);
     echo $OUTPUT->single_button(
         new moodle_url($pageurl, ['action' => 'count']),
-        get_string('countrecipients', 'local_sis_notification'),
+        get_string('countrecipients', 'local_sisnotification'),
         'post'
     );
 }
 
 echo html_writer::div(
-    html_writer::link($returnurl, get_string('backtorules', 'local_sis_notification'), ['class' => 'btn btn-secondary']),
+    html_writer::link($returnurl, get_string('backtorules', 'local_sisnotification'), ['class' => 'btn btn-secondary']),
     'mt-3'
 );
 echo $OUTPUT->footer();

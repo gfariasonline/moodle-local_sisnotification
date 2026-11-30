@@ -17,7 +17,7 @@
 /**
  * Brazilian Portuguese strings.
  *
- * @package    local_sis_notification
+ * @package    local_sisnotification
  * @copyright  2026 Thiago Serrao
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -83,6 +83,8 @@ $string['history'] = 'Histórico de notificações';
 $string['historyempty'] = 'Não há envios para exibir.';
 $string['historyintro'] = 'Envios aos alunos deste curso. O conteúdo das mensagens não é exibido.';
 $string['lastchange'] = 'Última alteração';
+$string['legacymigrationcodepresent'] = 'O plugin antigo {$a->component} ainda está no código do Moodle. Remova a pasta dele e rode a atualização de novo: os dados serão transferidos automaticamente para este plugin.';
+$string['legacymigrationoldversion'] = 'O plugin antigo {$a->component} está instalado na versão {$a->installed}, antiga demais para a migração automática. Atualize-o primeiro para a versão {$a->required} ou mais recente, depois troque-o por este plugin e rode a atualização de novo.';
 $string['maxsends'] = 'Máximo de mensagens por aluno';
 $string['maxsends_help'] = 'O total de mensagens (1 a 10) que um aluno pode receber em um ciclo, incluindo a primeira. Só importa quando há repetição.';
 $string['message'] = 'Mensagem';
@@ -167,9 +169,9 @@ $string['scheduledfor'] = 'Agendada para';
 $string['sending'] = 'Envio';
 $string['sequence'] = 'Mensagem';
 $string['sequencevalue'] = 'nº {$a->seq} (ciclo {$a->cycle})';
-$string['sis_notification:manage'] = 'Gerenciar regras de notificação do curso';
-$string['sis_notification:receive'] = 'Receber notificações do curso';
-$string['sis_notification:viewhistory'] = 'Ver o histórico de notificações do curso';
+$string['sisnotification:manage'] = 'Gerenciar regras de notificação do curso';
+$string['sisnotification:receive'] = 'Receber notificações do curso';
+$string['sisnotification:viewhistory'] = 'Ver o histórico de notificações do curso';
 $string['status_accepted'] = 'Aceita';
 $string['status_accepted_help'] = 'Aceita pelo sistema de mensagens. Isto não confirma que o aluno recebeu ou leu a mensagem.';
 $string['status_pending'] = 'Aguardando';
