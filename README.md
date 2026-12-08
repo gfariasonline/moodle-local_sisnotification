@@ -16,7 +16,7 @@ Install the `sisnotification` directory under Moodle's `local/` directory and co
 
 Configure cron normally. Discovery runs every five minutes and uses Moodle ad hoc tasks for delivery. A delayed cron does not send all missed repetitions at once. The batch size limits recipients examined and tasks queued globally per discovery run; a cursor rotates between rules.
 
-The initial release is alpha. Moodle 4.5 is the minimum API target; support for a version requires testing on that version. See the validation record supplied with the release for environments actually tested.
+This plugin is in beta. Moodle 4.5 is the minimum API target; support for a version requires testing on that version. See the validation record supplied with the release for environments actually tested.
 
 ## Upgrading from local_sis_notification ##
 
@@ -58,6 +58,11 @@ Validated on 16 October 2026 with GitHub Actions (Moodle Plugin CI): Moodle 4.5 
 Version 0.1.1 was re-run locally on 19 October 2026: PHPUnit on Moodle 4.5 (PHP 8.1 / MariaDB) and Moodle 5.3 (PHP 8.3 / MariaDB), Behat on Moodle 4.5, and the Moodle coding standard on both.
 
 ## Changelog
+
+### 0.2.1
+
+- Maturity raised from alpha to beta. No functional changes.
+- Added the plugin icon.
 
 ### 0.2.0
 

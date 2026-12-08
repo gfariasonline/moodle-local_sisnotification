@@ -25,7 +25,7 @@
 defined('MOODLE_INTERNAL') || die();
 
 $plugin->component = 'local_sisnotification';
-$plugin->version = 2026113000;
+$plugin->version = 2026120800;
 $plugin->requires = 2024100700;
-$plugin->maturity = MATURITY_ALPHA;
-$plugin->release = '0.2.0';
+$plugin->maturity = MATURITY_BETA;
+$plugin->release = '0.2.1';
