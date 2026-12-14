@@ -18,6 +18,8 @@ namespace local_sisnotification;
 
 use local_sisnotification\local\rule_service;
 
+#[\PHPUnit\Framework\Attributes\CoversClass(\backup_local_sisnotification_plugin::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(\restore_local_sisnotification_plugin::class)]
 /**
  * Course backup and restore of notification rules.
  *
@@ -28,8 +30,6 @@ use local_sisnotification\local\rule_service;
  * @covers     \backup_local_sisnotification_plugin
  * @covers     \restore_local_sisnotification_plugin
  */
-#[\PHPUnit\Framework\Attributes\CoversClass(\backup_local_sisnotification_plugin::class)]
-#[\PHPUnit\Framework\Attributes\CoversClass(\restore_local_sisnotification_plugin::class)]
 final class backup_restore_test extends \advanced_testcase {
     /**
      * Restore retains the conditions and templates, remaps quiz ids and leaves all rules paused.

@@ -72,7 +72,7 @@ echo html_writer::tag('p', get_string('historyintro', 'local_sisnotification'));
 
 // Filters are a plain GET form, so they work without JavaScript and on small screens.
 $filter = html_writer::div(
-    html_writer::label(get_string('filterrule', 'local_sisnotification'), 'id_ruleid', true, ['class' => 'me-2 mr-2']) .
+    html_writer::label(get_string('filterrule', 'local_sisnotification'), 'id_ruleid', true, ['class' => 'me-2']) .
     html_writer::select(
         $rulenames,
         'ruleid',
@@ -80,10 +80,10 @@ $filter = html_writer::div(
         [0 => get_string('allrules', 'local_sisnotification')],
         ['id' => 'id_ruleid', 'class' => 'form-select custom-select w-auto']
     ),
-    'd-flex align-items-center me-3 mr-3 mb-2'
+    'd-flex align-items-center me-3 mb-2'
 );
 $filter .= html_writer::div(
-    html_writer::label(get_string('filterstatus', 'local_sisnotification'), 'id_status', true, ['class' => 'me-2 mr-2']) .
+    html_writer::label(get_string('filterstatus', 'local_sisnotification'), 'id_status', true, ['class' => 'me-2']) .
     html_writer::select(
         $statusnames,
         'status',
@@ -91,7 +91,7 @@ $filter .= html_writer::div(
         ['' => get_string('allstatuses', 'local_sisnotification')],
         ['id' => 'id_status', 'class' => 'form-select custom-select w-auto']
     ),
-    'd-flex align-items-center me-3 mr-3 mb-2'
+    'd-flex align-items-center me-3 mb-2'
 );
 $filter .= html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'courseid', 'value' => $course->id]);
 $filter .= html_writer::tag('button', get_string('filter', 'local_sisnotification'), [

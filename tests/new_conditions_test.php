@@ -21,6 +21,7 @@ use local_sisnotification\local\preview_service;
 use local_sisnotification\local\rule_service;
 use local_sisnotification\task\send_notifications;
 
+#[\PHPUnit\Framework\Attributes\CoversNothing]
 /**
  * Integration tests for first access and quiz retry reminders.
  *
@@ -30,7 +31,6 @@ use local_sisnotification\task\send_notifications;
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  * @coversNothing
  */
-#[\PHPUnit\Framework\Attributes\CoversNothing]
 final class new_conditions_test extends \advanced_testcase {
     /** @var int Reference time for enrolments, submissions and scans. */
     private int $now;

@@ -118,7 +118,7 @@ function local_sisnotification_action_form(
     foreach (['sesskey' => sesskey(), 'courseid' => $rule->courseid, 'id' => $rule->id, 'action' => $action] as $key => $value) {
         $hidden .= html_writer::empty_tag('input', ['type' => 'hidden', 'name' => $key, 'value' => $value]);
     }
-    $button = html_writer::tag('button', $label . html_writer::span(': ' . $name, 'visually-hidden sr-only'), [
+    $button = html_writer::tag('button', $label . html_writer::span(': ' . $name, 'accesshide'), [
         'type' => 'submit', 'class' => 'btn btn-secondary btn-sm',
     ]);
     return html_writer::tag('form', $hidden . $button, [
@@ -137,7 +137,7 @@ if ($canmanage) {
     $toolbar .= html_writer::link(
         new moodle_url('/local/sisnotification/edit.php', ['courseid' => $course->id]),
         get_string('addrule', 'local_sisnotification'),
-        ['class' => 'btn btn-primary me-2 mr-2']
+        ['class' => 'btn btn-primary me-2']
     );
 }
 if ($canviewhistory) {
@@ -208,13 +208,13 @@ if (!$rules) {
             foreach ($rulepages as $string => $path) {
                 $links[] = html_writer::link(
                     new moodle_url($path, ['courseid' => $course->id, 'id' => $rule->id]),
-                    get_string($string, 'local_sisnotification') . html_writer::span(': ' . $name, 'visually-hidden sr-only'),
+                    get_string($string, 'local_sisnotification') . html_writer::span(': ' . $name, 'accesshide'),
                     ['class' => 'btn btn-link btn-sm']
                 );
             }
             $links[] = html_writer::link(
                 new moodle_url($pageurl, ['action' => 'confirmdelete', 'id' => $rule->id]),
-                get_string('deleterule', 'local_sisnotification') . html_writer::span(': ' . $name, 'visually-hidden sr-only'),
+                get_string('deleterule', 'local_sisnotification') . html_writer::span(': ' . $name, 'accesshide'),
                 ['class' => 'btn btn-link btn-sm text-danger']
             );
             $row[] = html_writer::div(implode(' ', $links), 'd-flex flex-wrap align-items-center');
