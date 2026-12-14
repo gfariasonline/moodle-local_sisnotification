@@ -73,7 +73,7 @@ class restore_local_sisnotification_plugin extends restore_local_plugin {
             'timemodified' => $now,
             'scanuserid' => 0,
         ];
-        if ($record->conditiontype === $service::CONDITION_ACTIVITY_INCOMPLETE) {
+        if ($service::uses_course_module($record->conditiontype)) {
             // Still the id in the backup: it is mapped once the whole course has been restored.
             $record->cmid = $this->clamp($clean->cmid, 0, 2147483647, 0);
         }

@@ -162,6 +162,36 @@ final class rule_validation_test extends \advanced_testcase {
         $this->assertArrayHasKey('cmid', $errors);
     }
 
+    /**
+     * Quiz rules require a quiz in their own course and a passing grade, independently of completion tracking.
+     */
+    public function test_quiz_condition_checks_course_module_and_passing_grade(): void {
+        $this->resetAfterTest();
+        $generator = $this->getDataGenerator();
+        $course = $generator->create_course(['enablecompletion' => 0]);
+        $othercourse = $generator->create_course();
+        $quiz = $generator->create_module('quiz', ['course' => $course->id, 'gradepass' => 5, 'completion' => 0]);
+        $ungraded = $generator->create_module('quiz', ['course' => $course->id]);
+        $otherquiz = $generator->create_module('quiz', ['course' => $othercourse->id, 'gradepass' => 5]);
+        $page = $generator->create_module('page', ['course' => $course->id]);
+        $data = $this->rule_data([
+            'conditiontype' => rule_service::CONDITION_QUIZ_FAILED_ATTEMPTS_REMAINING,
+            'subject' => 'Retry {activityname}', 'body' => '<p>Open {activityurl}</p>',
+        ]);
+        $this->assertSame(get_string('required'), rule_service::validate($data, $course->id)['cmid']);
+        $data->cmid = $quiz->cmid;
+        $this->assertSame([], rule_service::validate($data, $course->id));
+
+        foreach ([$page->cmid, $otherquiz->cmid] as $cmid) {
+            $data->cmid = $cmid;
+            $errors = rule_service::validate($data, $course->id);
+            $this->assertSame(get_string('error_quizcmid', 'local_sisnotification'), $errors['cmid']);
+        }
+        $data->cmid = $ungraded->cmid;
+        $errors = rule_service::validate($data, $course->id);
+        $this->assertSame(get_string('error_quizgradepass', 'local_sisnotification'), $errors['cmid']);
+    }
+
     public function test_activity_in_course_without_completion_tracking_is_rejected(): void {
         $this->resetAfterTest();
         $course = $this->getDataGenerator()->create_course(['enablecompletion' => 0]);

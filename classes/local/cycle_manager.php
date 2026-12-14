@@ -34,8 +34,15 @@ final class cycle_manager {
      * @param \stdClass $course Course.
      * @param int $userid Recipient ID.
      * @param int $now Evaluation time.
+     * @param \stdClass|null $facts Access data for this page of candidates.
      */
-    public static function observe(\stdClass $rule, \stdClass $course, int $userid, int $now): void {
+    public static function observe(
+        \stdClass $rule,
+        \stdClass $course,
+        int $userid,
+        int $now,
+        ?\stdClass $facts = null
+    ): void {
         global $DB;
         $eligibility = recipient_selector::get_eligibility($course->id, $userid, $now);
         $state = $DB->get_record('local_sisnotification_state', ['ruleid' => $rule->id, 'userid' => $userid]);
@@ -47,13 +54,82 @@ final class cycle_manager {
         }
         $gap = $state && recipient_selector::has_gap($state, $eligibility);
         $restart = $state && ($state->ruleversion != $rule->revision || $state->status === 'ended' || $gap);
+        if ($state && !$restart && self::uses_recipient_condition($rule) && $state->status === 'complete') {
+            if ($state->enroluntil != $eligibility->until) {
+                $DB->set_field('local_sisnotification_state', 'enroluntil', $eligibility->until, ['id' => $state->id]);
+            }
+            return;
+        }
         $state = self::prepare_state((object)['rule' => $rule, 'course' => $course, 'userid' => $userid,
             'eligibility' => $eligibility, 'state' => $state, 'restart' => $restart, 'now' => $now]);
-        $condition = condition_evaluator::evaluate($rule, $state, $course, $now);
+        $condition = condition_evaluator::evaluate($rule, $state, $course, $now, $facts);
+        if (self::uses_recipient_condition($rule)) {
+            self::reconcile($rule, $state, $condition, $now);
+            if (!$condition->allowed || $state->nextdue > $now || $state->sentcount >= $rule->maxsends) {
+                return;
+            }
+            self::reserve($rule, $state, $now);
+            return;
+        }
         if (!self::advance($rule, $state, $condition, $now)) {
             return;
         }
         self::reserve($rule, $state, $now);
+    }
+
+    /**
+     * Conditions whose deadlines and outstanding reservations are reconciled at delivery too.
+     * @param \stdClass $rule Notification rule.
+     * @return bool
+     */
+    public static function uses_recipient_condition(\stdClass $rule): bool {
+        return in_array($rule->conditiontype, [
+            rule_service::CONDITION_NEVER_ACCESSED, rule_service::CONDITION_QUIZ_FAILED_ATTEMPTS_REMAINING,
+        ], true);
+    }
+
+    /**
+     * Update an invitation or quiz deadline without starting a new message allowance.
+     * Caller holds the rule lock. Only a pending reservation may be withdrawn.
+     * @param \stdClass $rule Notification rule.
+     * @param \stdClass $state Current cycle.
+     * @param \stdClass $condition Fresh evaluation.
+     * @param int $now Evaluation time.
+     */
+    public static function reconcile(\stdClass $rule, \stdClass $state, \stdClass $condition, int $now): void {
+        global $DB;
+        $previousdue = $state->nextdue;
+        if ($condition->allowed) {
+            $initialdue = $condition->baseat + $rule->days * DAYSECS;
+            $newfailure = isset($condition->finishedat) && $condition->finishedat > $state->observedat;
+            if (!$state->sentcount || $newfailure || $state->status === 'quiz_blocked') {
+                $state->nextdue = $initialdue;
+            } else if ($condition->baseat > $state->baseat) {
+                $state->nextdue = max($initialdue, $state->nextdue);
+            }
+            $state->status = 'active';
+            $state->baseat = $condition->baseat;
+            $state->observedat = $condition->finishedat ?? ($state->observedat ?: $now);
+        } else if ($rule->conditiontype === rule_service::CONDITION_QUIZ_FAILED_ATTEMPTS_REMAINING) {
+            $stopped = in_array($condition->reason, ['quiz_exhausted', 'quiz_closed', 'quiz_passed'], true);
+            if ($stopped || !empty($condition->undatedblock)) {
+                $state->status = 'quiz_blocked';
+                $state->nextdue = 0;
+            }
+        } else if (!$condition->temporary) {
+            $state->status = 'complete';
+        }
+        $state->lastaccess = $condition->lastaccess;
+        $state->timemodified = $now;
+        $DB->update_record('local_sisnotification_state', $state);
+        if ($previousdue && $previousdue <= $now && (!$condition->allowed || $state->nextdue > $now)) {
+            $DB->execute(
+                'UPDATE {local_sisnotification_send} SET status = ?, reason = ?, timemodified = ?
+                  WHERE ruleid = ? AND userid = ? AND cycle = ? AND seq = ? AND status = ?',
+                ['suppressed', $condition->reason ?: 'deadline_changed', $now, $rule->id, $state->userid,
+                    $state->cycle, $state->sentcount + 1, 'pending']
+            );
+        }
     }
     /**
      * Initialise a cycle or extend the known continuity window.
@@ -135,13 +211,13 @@ final class cycle_manager {
         $existing = $DB->get_record('local_sisnotification_send', $key);
         if ($existing) {
             if (
-                $existing->status === 'suppressed' && in_array(
+                $existing->status === 'suppressed' && (self::uses_recipient_condition($rule) || in_array(
                     $existing->reason,
                     ['rule_paused', 'user_inactive', 'enrolment_inactive', 'course_unavailable', 'activity_unavailable',
                     'no_receive_capability',
                     'completion_pending', 'completion_disabled'],
                     true
-                )
+                ))
             ) {
                 $DB->update_record('local_sisnotification_send', (object)['id' => $existing->id, 'status' => 'pending',
                     'reason' => '', 'dueat' => $now, 'timemodified' => $now]);

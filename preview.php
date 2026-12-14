@@ -54,7 +54,7 @@ $PAGE->navbar->add($title);
 $summary = null;
 if (data_submitted() && optional_param('action', '', PARAM_ALPHA) === 'count') {
     require_sesskey();
-    $summary = preview_service::eligibility_summary($course->id);
+    $summary = preview_service::eligibility_summary($course->id, $rule);
 }
 
 echo $OUTPUT->header();

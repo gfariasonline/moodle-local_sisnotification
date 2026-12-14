@@ -35,6 +35,43 @@ use local_sisnotification\local\recipient_selector;
  */
 final class engine_test extends \advanced_testcase {
     /**
+     * A course view withdraws first-visit invitations without waiting for the worker.
+     */
+    public function test_course_view_withdraws_queued_invitation(): void {
+        global $DB;
+        [$course, $user, $rule, $now] = $this->fixture();
+        $DB->set_field('local_sisnotification_rule', 'conditiontype', 'never_accessed', ['id' => $rule->id]);
+        dispatch_service::scan($now);
+        $key = ['ruleid' => $rule->id, 'userid' => $user->id];
+        $this->assertSame('pending', $DB->get_field('local_sisnotification_send', 'status', $key));
+        $this->setUser($user);
+        $DB->insert_record('user_lastaccess', ['courseid' => $course->id, 'userid' => $user->id, 'timeaccess' => $now]);
+        \core\event\course_viewed::create(['context' => \context_course::instance($course->id)])->trigger();
+        $this->assertSame('suppressed', $DB->get_field('local_sisnotification_send', 'status', $key));
+        $this->assertSame('complete', $DB->get_field('local_sisnotification_state', 'status', $key));
+    }
+
+    /**
+     * Even if a course access record later disappears, the same cycle cannot invite again.
+     */
+    public function test_scanner_retires_invitation_after_first_visit(): void {
+        global $DB;
+        [$course, $user, $rule, $now] = $this->fixture();
+        $DB->set_field('local_sisnotification_rule', 'conditiontype', 'never_accessed', ['id' => $rule->id]);
+        dispatch_service::scan($now);
+        $key = ['ruleid' => $rule->id, 'userid' => $user->id];
+        $this->assertSame('pending', $DB->get_field('local_sisnotification_send', 'status', $key));
+        $access = ['courseid' => $course->id, 'userid' => $user->id];
+        $DB->insert_record('user_lastaccess', $access + ['timeaccess' => $now]);
+        dispatch_service::scan($now + 1);
+        $this->assertSame('suppressed', $DB->get_field('local_sisnotification_send', 'status', $key));
+        $DB->delete_records('user_lastaccess', $access);
+        dispatch_service::scan($now + 100 * DAYSECS);
+        $this->assertSame('complete', $DB->get_field('local_sisnotification_state', 'status', $key));
+        $this->assertSame('suppressed', $DB->get_field('local_sisnotification_send', 'status', $key));
+    }
+
+    /**
      * Create a rule and enrolled student.
      * @return array
      */

@@ -37,6 +37,10 @@ class rule_service {
     public const CONDITION_COURSE_INCOMPLETE = 'course_incomplete';
     /** @var string Notify students that have not completed one activity. */
     public const CONDITION_ACTIVITY_INCOMPLETE = 'activity_incomplete';
+    /** @var string Notify students that have never accessed the course. */
+    public const CONDITION_NEVER_ACCESSED = 'never_accessed';
+    /** @var string Notify students who failed a quiz and can attempt it again. */
+    public const CONDITION_QUIZ_FAILED_ATTEMPTS_REMAINING = 'quiz_failed_attempts_remaining';
 
     /** @var string Delivery waiting to be sent. */
     public const STATUS_PENDING = 'pending';
@@ -77,7 +81,7 @@ class rule_service {
      */
     public static function get_allowed_variables(string $conditiontype): array {
         $variables = ['firstname', 'fullname', 'coursename', 'courseurl', 'days'];
-        if ($conditiontype === self::CONDITION_ACTIVITY_INCOMPLETE) {
+        if (self::uses_course_module($conditiontype)) {
             $variables[] = 'activityname';
             $variables[] = 'activityurl';
         }
@@ -104,7 +108,20 @@ class rule_service {
             self::CONDITION_INACTIVITY,
             self::CONDITION_COURSE_INCOMPLETE,
             self::CONDITION_ACTIVITY_INCOMPLETE,
+            self::CONDITION_NEVER_ACCESSED,
+            self::CONDITION_QUIZ_FAILED_ATTEMPTS_REMAINING,
         ];
+    }
+
+    /**
+     * Whether the condition targets a course module.
+     *
+     * @param string $conditiontype Condition type.
+     * @return bool
+     */
+    public static function uses_course_module(string $conditiontype): bool {
+        return $conditiontype === self::CONDITION_ACTIVITY_INCOMPLETE
+            || $conditiontype === self::CONDITION_QUIZ_FAILED_ATTEMPTS_REMAINING;
     }
 
     /**
@@ -268,7 +285,7 @@ class rule_service {
         $record->name = trim((string) $new->name);
         $record->conditiontype = (string) $new->conditiontype;
         $record->days = (int) $new->days;
-        $record->cmid = $record->conditiontype === self::CONDITION_ACTIVITY_INCOMPLETE ? (int) $new->cmid : 0;
+        $record->cmid = (int) $new->cmid;
         $record->subject = trim((string) $new->subject);
         $record->body = $new->body;
         $record->bodyformat = FORMAT_HTML;

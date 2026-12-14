@@ -68,7 +68,7 @@ final class rule_validator {
     public static function normalise(stdClass $data, ?stdClass $old): stdClass {
         $result = self::merge_fields($data, $old);
         $result->body = message_renderer::clean_body($data, $old, $result->body);
-        if ($result->conditiontype !== rule_service::CONDITION_ACTIVITY_INCOMPLETE) {
+        if (!rule_service::uses_course_module((string) $result->conditiontype)) {
             $result->cmid = 0;
         }
         return $result;
@@ -215,12 +215,21 @@ final class rule_validator {
      * @return string|null
      */
     private static function activity_error(stdClass $course, stdClass $new): ?string {
-        if ($new->conditiontype !== rule_service::CONDITION_ACTIVITY_INCOMPLETE) {
+        if (!rule_service::uses_course_module((string) $new->conditiontype)) {
             return null;
         }
         $cmid = self::to_int($new->cmid) ?? 0;
         if ($cmid <= 0) {
             return get_string('required');
+        }
+        if ($new->conditiontype === rule_service::CONDITION_QUIZ_FAILED_ATTEMPTS_REMAINING) {
+            $cm = get_fast_modinfo($course)->get_cms()[$cmid] ?? null;
+            if (!$cm || $cm->modname !== 'quiz' || $cm->deletioninprogress) {
+                return get_string('error_quizcmid', 'local_sisnotification');
+            }
+            return quiz_eligibility::has_pass_grade((int) $cm->instance)
+                ? null
+                : get_string('error_quizgradepass', 'local_sisnotification');
         }
         return course_access::is_usable_activity($course, $cmid) ? null : get_string('error_cmid', 'local_sisnotification');
     }

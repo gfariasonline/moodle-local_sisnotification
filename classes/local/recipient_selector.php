@@ -34,15 +34,32 @@ final class recipient_selector {
      * @param int $afteruserid Pagination cursor.
      * @param int $limit Page size.
      * @param int|null $now Evaluation time.
+     * @param int|null $quizcmid Restrict discovery to users with a finished, non-preview attempt.
      * @return array
      */
-    public static function get_candidates(int $courseid, int $afteruserid = 0, int $limit = 200, ?int $now = null): array {
+    public static function get_candidates(
+        int $courseid,
+        int $afteruserid = 0,
+        int $limit = 200,
+        ?int $now = null,
+        ?int $quizcmid = null
+    ): array {
         global $DB;
         $now = $now ?? \core\di::get(\core\clock::class)->time();
-        return $DB->get_records_sql('SELECT DISTINCT u.id FROM {user} u
+        $params = ['courseid' => $courseid, 'cursor' => $afteruserid, 'now' => $now];
+        $filter = '';
+        if ($quizcmid !== null) {
+            $filter = ' AND EXISTS (SELECT 1 FROM {course_modules} cm
+                                      JOIN {quiz_attempts} qa ON qa.quiz = cm.instance
+                                     WHERE cm.id = :cmid AND cm.course = e.courseid AND qa.userid = u.id
+                                       AND qa.preview = 0 AND qa.state = :finished)';
+            $params['cmid'] = $quizcmid;
+            $params['finished'] = 'finished';
+        }
+        return $DB->get_records_sql("SELECT DISTINCT u.id FROM {user} u
                   JOIN {user_enrolments} ue ON ue.userid = u.id JOIN {enrol} e ON e.id = ue.enrolid
-                 WHERE e.courseid = :courseid AND u.id > :cursor AND u.deleted = 0 AND ue.timestart <= :now
-              ORDER BY u.id', ['courseid' => $courseid, 'cursor' => $afteruserid, 'now' => $now], 0, max(1, min(1000, $limit)));
+                 WHERE e.courseid = :courseid AND u.id > :cursor AND u.deleted = 0 AND ue.timestart <= :now $filter
+              ORDER BY u.id", $params, 0, max(1, min(1000, $limit)));
     }
 
     /**

@@ -16,6 +16,7 @@
 
 namespace local_sisnotification;
 
+use local_sisnotification\local\message_renderer;
 use local_sisnotification\local\rule_service;
 
 defined('MOODLE_INTERNAL') || die();
@@ -172,5 +173,72 @@ final class rule_service_test extends \advanced_testcase {
         $activity = rule_service::get_allowed_variables('activity_incomplete');
         $this->assertContains('activityname', $activity);
         $this->assertContains('activityurl', $activity);
+    }
+
+    /**
+     * Never-accessed rules store no activity and preserve explicitly written template text.
+     */
+    public function test_save_never_accessed_rule_preserves_custom_template(): void {
+        $this->resetAfterTest();
+        $course = $this->create_course();
+        $data = $this->rule_data([
+            'conditiontype' => rule_service::CONDITION_NEVER_ACCESSED, 'cmid' => 123,
+            'subject' => 'Custom {coursename}', 'body' => '<p>Go to {courseurl}</p>',
+        ]);
+
+        $id = rule_service::save($data, $course->id);
+        rule_service::set_enabled($id, $course->id, true);
+        $rule = rule_service::get_rule($id, $course->id);
+        $this->assertEquals(0, $rule->cmid);
+        $this->assertEquals(1, $rule->enabled);
+        $this->assertSame($data->subject, $rule->subject);
+        $this->assertSame($data->body, $rule->body);
+    }
+
+    /**
+     * Quiz rules store their cmid and render the name and link in a notification.
+     */
+    public function test_quiz_rule_saves_and_renders_activity_variables(): void {
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        $generator = $this->getDataGenerator();
+        $course = $generator->create_course(['enablecompletion' => 0]);
+        $quiz = $generator->create_module('quiz', ['course' => $course->id, 'name' => 'First quiz', 'gradepass' => 5]);
+        $student = $generator->create_and_enrol($course);
+        $data = $this->rule_data([
+            'conditiontype' => rule_service::CONDITION_QUIZ_FAILED_ATTEMPTS_REMAINING, 'cmid' => $quiz->cmid,
+            'subject' => 'Retry {activityname}', 'body' => '<p>{activityurl}</p>',
+        ]);
+
+        $id = rule_service::save($data, $course->id);
+        $rule = rule_service::get_rule($id, $course->id);
+        $this->assertEquals($quiz->cmid, $rule->cmid);
+        $message = message_renderer::render($rule, $student, $course);
+        $this->assertSame('Retry First quiz', $message->subject);
+        $this->assertStringContainsString((new \moodle_url('/mod/quiz/view.php', ['id' => $quiz->cmid]))->out(), $message->html);
+    }
+
+    /**
+     * A passing grade removed after saving keeps a paused quiz rule from being enabled.
+     */
+    public function test_enable_quiz_rule_rechecks_passing_grade(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $course = $this->create_course();
+        $quiz = $this->getDataGenerator()->create_module('quiz', ['course' => $course->id, 'gradepass' => 5]);
+        $id = rule_service::save($this->rule_data([
+            'conditiontype' => rule_service::CONDITION_QUIZ_FAILED_ATTEMPTS_REMAINING, 'cmid' => $quiz->cmid,
+        ]), $course->id);
+        $DB->set_field('grade_items', 'gradepass', 0, [
+            'courseid' => $course->id, 'itemmodule' => 'quiz', 'iteminstance' => $quiz->id, 'itemnumber' => 0,
+        ]);
+
+        try {
+            rule_service::set_enabled($id, $course->id, true);
+            $this->fail('The rule was enabled without a passing grade.');
+        } catch (\invalid_parameter_exception $exception) {
+            $this->assertStringContainsString(get_string('error_quizgradepass', 'local_sisnotification'), $exception->debuginfo);
+        }
+        $this->assertEquals(0, rule_service::get_rule($id, $course->id)->enabled);
     }
 }

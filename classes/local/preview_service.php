@@ -67,9 +67,10 @@ final class preview_service {
      * The work is bounded in the number of users examined and in time, so the result can be partial.
      *
      * @param int $courseid
+     * @param stdClass|null $rule Optional rule for condition-specific audience counts, before scheduling.
      * @return stdClass|null Null when the engine is not available.
      */
-    public static function eligibility_summary(int $courseid): ?stdClass {
+    public static function eligibility_summary(int $courseid, ?stdClass $rule = null): ?stdClass {
         if (!self::engine_available()) {
             return null;
         }
@@ -78,12 +79,16 @@ final class preview_service {
             'examined' => 0, 'eligible' => 0, 'temporary' => 0, 'ineligible' => 0,
             'truncated' => false, 'computedat' => \core\di::get(\core\clock::class)->time(),
         ];
-        $allowed = course_access::get_visible_userids(get_course($courseid), \core\context\course::instance($courseid));
+        $course = get_course($courseid);
+        $allowed = course_access::get_visible_userids($course, \core\context\course::instance($courseid));
+        $conditional = $rule && cycle_manager::uses_recipient_condition($rule);
+        $quizcmid = ($rule->conditiontype ?? '') === rule_service::CONDITION_QUIZ_FAILED_ATTEMPTS_REMAINING ? $rule->cmid : null;
 
         $after = 0;
         do {
-            $candidates = recipient_selector::get_candidates($courseid, $after, self::$pagesize, null);
+            $candidates = recipient_selector::get_candidates($courseid, $after, self::$pagesize, $summary->computedat, $quizcmid);
             $candidatecount = count($candidates);
+            $facts = $conditional ? condition_evaluator::invitation_facts($rule, $courseid, array_keys($candidates)) : [];
             foreach ($candidates as $candidate) {
                 $userid = self::candidate_userid($candidate);
                 $after = max($after, $userid);
@@ -95,7 +100,24 @@ final class preview_service {
                     return $summary;
                 }
                 $summary->examined++;
-                $outcome = self::classify(recipient_selector::get_eligibility($courseid, $userid, null));
+                $eligibility = recipient_selector::get_eligibility($courseid, $userid, $summary->computedat);
+                $outcome = self::classify($eligibility);
+                if ($conditional && $eligibility->eligible) {
+                    $state = (object)[
+                        'userid' => $userid, 'enrolat' => $eligibility->baseline, 'lastaccess' => 0,
+                        'baseat' => 0, 'observedat' => 0, 'status' => 'active',
+                    ];
+                    $evaluation = condition_evaluator::evaluate(
+                        $rule,
+                        $state,
+                        $course,
+                        $summary->computedat,
+                        $facts[$userid] ?? null
+                    );
+                    if (!$evaluation->allowed) {
+                        $outcome = $evaluation->temporary ? 'temporary' : 'ineligible';
+                    }
+                }
                 $summary->$outcome++;
             }
         } while ($candidatecount >= self::$pagesize);

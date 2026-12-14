@@ -141,3 +141,40 @@ Feature: Manage the notification rules of a course
     And I press "Save changes"
     Then I should see "The rule \"Three day reminder\" was saved."
     And I should see "3 days" in the "Three day reminder" "table_row"
+
+  @javascript
+  Scenario: A never-accessed rule suggests a first-access message and preserves custom text
+    Given I am on the "Course 1" course page logged in as teacher1
+    When I navigate to "Notifications" in current page administration
+    And I click on "Add a rule" "link"
+    And I set the field "Notify students" to "who have never accessed the course"
+    Then the field "Subject" matches value "Your course {coursename} is waiting for you"
+    When I set the following fields to these values:
+      | Rule name | First access reminder                   |
+      | Subject   | Welcome to {coursename}                 |
+      | Message   | Welcome to your course. Start here.     |
+    And I set the field "Notify students" to "who have not accessed the course"
+    And I set the field "Notify students" to "who have never accessed the course"
+    Then the field "Subject" matches value "Welcome to {coursename}"
+    When I press "Save changes"
+    And I click on "Preview" "link" in the "First access reminder" "table_row"
+    Then I should see "Welcome to Course 1"
+    And I should see "Welcome to your course. Start here."
+
+  @javascript
+  Scenario: A failed quiz rule uses a quiz with no completion tracking and previews its own example
+    Given the following "activities" exist:
+      | activity | name        | course | idnumber | gradepass | completion |
+      | quiz     | First quiz  | C1     | quiz1    | 5         | 0          |
+    And I am on the "Course 1" course page logged in as teacher1
+    When I navigate to "Notifications" in current page administration
+    And I click on "Add a rule" "link"
+    And I set the field "Notify students" to "who failed and still have attempts remaining"
+    Then the field "Subject" matches value "You still have a chance to pass {activityname}"
+    When I set the following fields to these values:
+      | Rule name | Quiz reminder |
+      | Quiz      | First quiz    |
+    And I press "Save changes"
+    And I click on "Preview" "link" in the "Quiz reminder" "table_row"
+    Then I should see "You still have a chance to pass First quiz"
+    And I should see "You have not yet reached the passing grade for First quiz"

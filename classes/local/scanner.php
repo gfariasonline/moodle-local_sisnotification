@@ -91,13 +91,15 @@ final class scanner {
             return;
         }
         $pagelimit = $budget->users;
-        $users = recipient_selector::get_candidates($course->id, $rule->scanuserid, $pagelimit, $now);
+        $quizcmid = $rule->conditiontype === rule_service::CONDITION_QUIZ_FAILED_ATTEMPTS_REMAINING ? $rule->cmid : null;
+        $users = recipient_selector::get_candidates($course->id, $rule->scanuserid, $pagelimit, $now, $quizcmid);
+        $facts = condition_evaluator::invitation_facts($rule, $course->id, array_keys($users));
         $processed = 0;
         foreach ($users as $user) {
             if (microtime(true) >= $budget->deadline) {
                 break;
             }
-            cycle_manager::observe($rule, $course, $user->id, $now);
+            cycle_manager::observe($rule, $course, $user->id, $now, $facts[$user->id] ?? null);
             $rule->scanuserid = $user->id;
             $budget->users--;
             $processed++;

@@ -258,6 +258,16 @@ final class delivery_worker {
         int $now
     ): string {
         $condition = condition_evaluator::evaluate($rule, $state, $course, $now);
+        if (cycle_manager::uses_recipient_condition($rule)) {
+            if ($state->status !== 'active' || $state->sentcount >= $rule->maxsends || $send->seq != $state->sentcount + 1) {
+                return 'cycle_finished';
+            }
+            cycle_manager::reconcile($rule, $state, $condition, $now);
+            if (!$condition->allowed || $state->nextdue > $now) {
+                return $condition->reason ?: 'deadline_changed';
+            }
+            return '';
+        }
         if (
             !$condition->allowed || $condition->baseat + $rule->days * DAYSECS > $now ||
                 ($rule->conditiontype === 'inactivity' && $condition->lastaccess > $state->lastaccess)

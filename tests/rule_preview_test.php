@@ -37,6 +37,24 @@ require_once(__DIR__ . '/fixtures/rule_test_helper.php');
 final class rule_preview_test extends \advanced_testcase {
     use rule_test_helper;
 
+    /**
+     * The invitation audience is not the entire enrolment list.
+     */
+    public function test_invitation_preview_checks_course_access_without_creating_cycles(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        $course = $this->getDataGenerator()->create_course(['startdate' => time() - DAYSECS]);
+        $visitor = $this->getDataGenerator()->create_and_enrol($course, 'student');
+        $this->getDataGenerator()->create_and_enrol($course, 'student');
+        $DB->insert_record('user_lastaccess', ['courseid' => $course->id, 'userid' => $visitor->id, 'timeaccess' => time()]);
+        $rule = $this->rule_data(['conditiontype' => 'never_accessed', 'activatedat' => time()]);
+        $summary = preview_service::eligibility_summary($course->id, $rule);
+        $this->assertSame(1, $summary->eligible);
+        $this->assertSame(1, $summary->ineligible);
+        $this->assertEquals(0, $DB->count_records('local_sisnotification_state'));
+    }
+
     public function test_render_preview_uses_viewer_data_without_sending(): void {
         $this->resetAfterTest();
         $sink = $this->redirectMessages();

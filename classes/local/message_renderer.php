@@ -45,7 +45,7 @@ final class message_renderer {
             '{courseurl}' => (new \moodle_url('/course/view.php', ['id' => $course->id]))->out(false),
             '{days}' => (string)$rule->days,
         ];
-        if ($rule->conditiontype === 'activity_incomplete') {
+        if (rule_service::uses_course_module($rule->conditiontype)) {
             $cm = get_fast_modinfo($course, $user->id)->get_cm($rule->cmid);
             $values['{activityname}'] = format_string($cm->name, true, $options);
             $values['{activityurl}'] = (new \moodle_url('/mod/' . $cm->modname . '/view.php', ['id' => $cm->id]))->out(false);

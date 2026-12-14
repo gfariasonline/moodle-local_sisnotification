@@ -29,14 +29,44 @@ namespace local_sisnotification\local;
  */
 final class condition_evaluator {
     /**
+     * Fetch access and completion once per page, never across scans or deliveries.
+     * @param \stdClass $rule Rule being assessed.
+     * @param int $courseid Course ID.
+     * @param array $userids Candidate IDs.
+     * @return array Facts indexed by user ID.
+     */
+    public static function invitation_facts(\stdClass $rule, int $courseid, array $userids): array {
+        global $DB;
+        if (!$userids || $rule->conditiontype !== rule_service::CONDITION_NEVER_ACCESSED) {
+            return [];
+        }
+        [$insql, $params] = $DB->get_in_or_equal($userids);
+        return $DB->get_records_sql(
+            "SELECT u.id, la.timeaccess, cc.timecompleted
+               FROM {user} u
+          LEFT JOIN {user_lastaccess} la ON la.userid = u.id AND la.courseid = ?
+          LEFT JOIN {course_completions} cc ON cc.userid = u.id AND cc.course = ?
+              WHERE u.id $insql",
+            array_merge([$courseid, $courseid], $params)
+        );
+    }
+
+    /**
      * Evaluate a condition for the current cycle.
      * @param \stdClass $rule Rule.
      * @param \stdClass $state Stored cycle.
      * @param \stdClass $course Course.
      * @param int $now Evaluation time.
+     * @param \stdClass|null $facts Optional access data from the current page.
      * @return \stdClass Result with allowed, reason, temporary, baseat and lastaccess.
      */
-    public static function evaluate(\stdClass $rule, \stdClass $state, \stdClass $course, int $now): \stdClass {
+    public static function evaluate(
+        \stdClass $rule,
+        \stdClass $state,
+        \stdClass $course,
+        int $now,
+        ?\stdClass $facts = null
+    ): \stdClass {
         global $CFG, $DB;
         require_once($CFG->libdir . '/completionlib.php');
         $result = (object)['allowed' => true, 'reason' => '', 'temporary' => false,
@@ -48,6 +78,21 @@ final class condition_evaluator {
             return $result;
         }
         switch ($rule->conditiontype) {
+            case rule_service::CONDITION_NEVER_ACCESSED:
+                $facts ??= self::invitation_facts($rule, $course->id, [$state->userid])[$state->userid] ?? null;
+                $result->baseat = max($state->enrolat, $rule->activatedat, $course->startdate);
+                $result->lastaccess = max($state->lastaccess, (int)($facts->timeaccess ?? 0));
+                if (!$facts || $result->lastaccess || $facts->timecompleted) {
+                    $result->allowed = false;
+                    $result->reason = !$facts ? 'user_deleted' : ($result->lastaccess ? 'new_access' : 'completed');
+                }
+                break;
+            case rule_service::CONDITION_QUIZ_FAILED_ATTEMPTS_REMAINING:
+                quiz_eligibility::evaluate($rule, $state, $course, $now, $result);
+                if ($result->allowed) {
+                    $result->baseat = max($state->baseat, $result->baseat, $state->status === 'quiz_blocked' ? $now : 0);
+                }
+                break;
             case 'inactivity':
                 $access = (int)$DB->get_field(
                     'user_lastaccess',

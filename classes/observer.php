@@ -32,6 +32,41 @@ final class observer {
     public static int $locktimeout = 30;
 
     /**
+     * Withdraw invitations on a recorded course visit. Busy rules still recheck before delivery.
+     * @param \core\event\course_viewed $event Course visit.
+     */
+    public static function course_viewed(\core\event\course_viewed $event): void {
+        global $DB;
+        $visits = $DB->get_records_sql(
+            'SELECT s.id, s.ruleid, s.cycle, la.timeaccess FROM {local_sisnotification_rule} r
+               JOIN {local_sisnotification_state} s ON s.ruleid = r.id AND s.ruleversion = r.revision
+               JOIN {user_lastaccess} la ON la.userid = s.userid AND la.courseid = r.courseid
+              WHERE r.courseid = ? AND r.conditiontype = ? AND s.userid = ? AND s.status = ? AND la.timeaccess > 0',
+            [$event->courseid, local\rule_service::CONDITION_NEVER_ACCESSED, $event->userid, 'active']
+        );
+        foreach ($visits as $visit) {
+            $lock = local\dispatch_service::lock($visit->ruleid, 0);
+            if (!$lock) {
+                continue;
+            }
+            try {
+                $DB->execute(
+                    'UPDATE {local_sisnotification_state} SET status = ?, lastaccess = ?, timemodified = ?
+                      WHERE id = ? AND cycle = ? AND status = ?',
+                    ['complete', $visit->timeaccess, $event->timecreated, $visit->id, $visit->cycle, 'active']
+                );
+                $DB->execute(
+                    'UPDATE {local_sisnotification_send} SET status = ?, reason = ?, timemodified = ?
+                      WHERE ruleid = ? AND userid = ? AND cycle = ? AND status = ?',
+                    ['suppressed', 'new_access', $event->timecreated, $visit->ruleid, $event->userid, $visit->cycle, 'pending']
+                );
+            } finally {
+                $lock->release();
+            }
+        }
+    }
+
+    /**
      * Pause rules and erase student cycles after a course reset.
      *
      * A rule that stays locked does not stop the reset: its cleanup is left to an ad hoc task.

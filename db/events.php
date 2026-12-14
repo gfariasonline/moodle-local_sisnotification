@@ -25,6 +25,7 @@
 defined('MOODLE_INTERNAL') || die();
 
 $observers = [
+    ['eventname' => '\core\event\course_viewed', 'callback' => '\local_sisnotification\observer::course_viewed'],
     ['eventname' => '\core\event\course_reset_ended', 'callback' => '\local_sisnotification\observer::course_reset'],
     ['eventname' => '\core\event\course_deleted', 'callback' => '\local_sisnotification\observer::course_deleted'],
     ['eventname' => '\core\event\course_module_deleted', 'callback' => '\local_sisnotification\observer::activity_deleted'],
