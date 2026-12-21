@@ -131,7 +131,7 @@ final class legacy_migration_test extends \advanced_testcase {
         }
 
         $this->assertSame('kept', get_config($new, 'legacysetting'));
-        $this->assertEmpty($DB->get_records('config_plugins', ['plugin' => $old]));
+        $this->assertEmpty((array)get_config($old));
 
         foreach ($caps as $cap) {
             $this->assertSame($new, $DB->get_field('capabilities', 'component', ['name' => $cap->name]));

@@ -51,8 +51,7 @@ class legacy_migration {
      * @return bool
      */
     public static function legacy_installed(): bool {
-        global $DB;
-        return $DB->record_exists('config_plugins', ['plugin' => self::OLDCOMPONENT, 'name' => 'version']);
+        return get_config(self::OLDCOMPONENT, 'version') !== false;
     }
 
     /**
@@ -90,11 +89,7 @@ class legacy_migration {
     public static function blocking_reason(): ?array {
         global $DB;
 
-        $oldversion = (int)$DB->get_field(
-            'config_plugins',
-            'value',
-            ['plugin' => self::OLDCOMPONENT, 'name' => 'version']
-        );
+        $oldversion = (int)get_config(self::OLDCOMPONENT, 'version');
         if ($oldversion < self::MINVERSION) {
             return ['legacymigrationoldversion', (object)[
                 'component' => self::OLDCOMPONENT,
@@ -159,15 +154,13 @@ class legacy_migration {
      * Copies the plugin settings, without touching the version this installation just stored.
      */
     private static function migrate_config(): void {
-        global $DB;
-
-        $records = $DB->get_records('config_plugins', ['plugin' => self::OLDCOMPONENT]);
-        foreach ($records as $record) {
-            if ($record->name === 'version' || $record->name === 'installrunning') {
+        $current = (array)get_config(self::NEWCOMPONENT);
+        foreach ((array)get_config(self::OLDCOMPONENT) as $name => $value) {
+            if ($name === 'version' || $name === 'installrunning') {
                 continue;
             }
-            if (!$DB->record_exists('config_plugins', ['plugin' => self::NEWCOMPONENT, 'name' => $record->name])) {
-                set_config($record->name, $record->value, self::NEWCOMPONENT);
+            if (!array_key_exists($name, $current)) {
+                set_config($name, $value, self::NEWCOMPONENT);
             }
         }
     }
@@ -233,21 +226,32 @@ class legacy_migration {
 
         $oldpart = '_provider_' . self::OLDCOMPONENT . '_';
         $newpart = '_provider_' . self::NEWCOMPONENT . '_';
+
+        // Site defaults of the message providers live in the message plugin configuration.
+        $messageconfig = (array)get_config('message');
+        foreach ($messageconfig as $name => $value) {
+            if (strpos($name, $oldpart) === false) {
+                continue;
+            }
+            $newname = str_replace($oldpart, $newpart, $name);
+            if (!array_key_exists($newname, $messageconfig)) {
+                set_config($newname, $value, 'message');
+            }
+            unset_config($name, 'message');
+        }
+
         $like = $DB->sql_like('name', ':pattern');
         $pattern = '%' . $DB->sql_like_escape($oldpart) . '%';
-
-        foreach (['config_plugins' => 'plugin', 'user_preferences' => 'userid'] as $table => $ownerfield) {
-            $records = $DB->get_recordset_select($table, $like, ['pattern' => $pattern]);
-            foreach ($records as $record) {
-                $newname = str_replace($oldpart, $newpart, $record->name);
-                if ($DB->record_exists($table, [$ownerfield => $record->$ownerfield, 'name' => $newname])) {
-                    $DB->delete_records($table, ['id' => $record->id]);
-                } else {
-                    $DB->set_field($table, 'name', $newname, ['id' => $record->id]);
-                }
+        $records = $DB->get_recordset_select('user_preferences', $like, ['pattern' => $pattern]);
+        foreach ($records as $record) {
+            $newname = str_replace($oldpart, $newpart, $record->name);
+            if ($DB->record_exists('user_preferences', ['userid' => $record->userid, 'name' => $newname])) {
+                $DB->delete_records('user_preferences', ['id' => $record->id]);
+            } else {
+                $DB->set_field('user_preferences', 'name', $newname, ['id' => $record->id]);
             }
-            $records->close();
         }
+        $records->close();
 
         $DB->set_field('notifications', 'component', self::NEWCOMPONENT, ['component' => self::OLDCOMPONENT]);
     }
