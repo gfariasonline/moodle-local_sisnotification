@@ -66,14 +66,6 @@ Changing a rule's condition, days or activity requires pausing it and explicitly
 
 History retention defaults to 180 days and applies to accepted and cancelled dispatches. Cycle counters are retained while the rule exists to prevent retention cleanup from repeating a completed reminder. Unknown outcomes, and dispatches that are still pending or processing, are never removed by the retention cleanup, so they remain available for investigation.
 
-## Validation
-
-Validated on 16 October 2026 with GitHub Actions (Moodle Plugin CI): Moodle 4.5 (PHP 8.2 / MariaDB and PHP 8.3 / PostgreSQL), Moodle 5.2 (PHP 8.3 / MariaDB) and Moodle 5.3 (PHP 8.3 / PostgreSQL). Each run covers PHP lint, coding standard, PHPDoc, plugin validation, upgrade savepoints, Grunt, PHPUnit and Behat. External SMTP/push delivery and representative production load have not been validated.
-
-Version 0.1.1 was re-run locally on 19 October 2026: PHPUnit on Moodle 4.5 (PHP 8.1 / MariaDB) and Moodle 5.3 (PHP 8.3 / MariaDB), Behat on Moodle 4.5, and the Moodle coding standard on both.
-
-Version 0.3.0 was validated locally on 14 December 2026 (PHP 8.3 / MariaDB 11.4): the plugin PHPUnit suite (202 tests) on Moodle 4.5, 5.1, 5.2 and 5.3; Behat (11 scenarios) and Grunt on Moodle 5.1; PHP lint and the Moodle coding standard. PostgreSQL, the updated CI matrix, Behat on the other versions, external delivery and large courses have not been validated for this version.
-
 ## Changelog
 
 See [CHANGELOG.md](CHANGELOG.md).
