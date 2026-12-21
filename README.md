@@ -42,7 +42,7 @@ Install the `sisnotification` directory under Moodle's `local/` directory and co
 
 Configure cron normally. Discovery runs every five minutes and uses Moodle ad hoc tasks for delivery. A delayed cron does not send all missed repetitions at once. The batch size limits recipients examined and tasks queued globally per discovery run; a cursor rotates between rules.
 
-This plugin is in beta. Moodle 4.5 is the minimum API target; support for a version requires testing on that version. See the validation record supplied with the release for environments actually tested.
+This plugin is stable. Moodle 4.5 is the minimum API target; support for a version requires testing on that version. See the validation record supplied with the release for environments actually tested.
 
 ## Eligibility and delivery
 

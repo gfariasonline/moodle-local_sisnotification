@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.3.1 beta
+## 0.3.1
 
 - The legacy migration now uses the Moodle configuration API (`get_config()`, `set_config()`, `unset_config()`) instead of reading and writing `config_plugins` directly. No functional change.
 
