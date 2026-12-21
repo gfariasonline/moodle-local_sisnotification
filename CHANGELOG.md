@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.1 beta
+
+- The legacy migration now uses the Moodle configuration API (`get_config()`, `set_config()`, `unset_config()`) instead of reading and writing `config_plugins` directly. No functional change.
+
 ## 0.3.0 beta (unreleased)
 
 - Add first-visit invitations and failed-quiz reminders, translated examples, audience previews and pending-delivery checks.
