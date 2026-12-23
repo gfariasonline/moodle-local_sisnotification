@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.2
+
+- Declare the supported Moodle range (4.5 to 5.3) and add Moodle 5.0 to CI.
+- Add the CAMP registry listing and release workflow. No functional changes.
+
 ## 0.3.1
 
 - The legacy migration now uses the Moodle configuration API (`get_config()`, `set_config()`, `unset_config()`) instead of reading and writing `config_plugins` directly. No functional change.

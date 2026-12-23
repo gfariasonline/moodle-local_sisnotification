@@ -1,0 +1,22 @@
+name: SIS Notification
+summary: Automatic course reminders that teachers set up per course.
+description: |
+  SIS Notification adds **Course notifications** to course settings. Teachers
+  create independent rules that remind students when:
+
+  - they have not visited the course yet;
+  - they have not accessed the course for a number of days;
+  - the course is still incomplete;
+  - a selected activity is still incomplete;
+  - they failed a quiz and another attempt is available.
+
+  Each rule has its own subject, message, delay, optional repeat interval and
+  maximum number of notifications. Messages are sent through Moodle's Message
+  API, so delivery follows the site's processors and user preferences. Cron
+  must be running.
+labels:
+  - fully-free
+category: communication
+links:
+  docs: https://github.com/gfariasonline/moodle-local_sisnotification/wiki
+  issues: https://github.com/gfariasonline/moodle-local_sisnotification/issues
